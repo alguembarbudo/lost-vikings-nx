@@ -7,10 +7,11 @@ Public License, version 3 (GPL-3.0). See LICENSE.
 This license does not cover:
 
 1. Material derived from the 1992 game The Lost Vikings, including the m2c
-   output under src/vikings.exe*.cpp and src/_data.cpp, extracted assets and
-   DATA.DAT. That material remains the property of Blizzard Entertainment
-   (formerly Silicon & Synapse) and is not relicensed here. No game data is
-   distributed in this repository.
+   output under src/vikings.exe*.cpp and src/_data.cpp, extracted assets,
+   derived metadata (such as assets_raw/chunk_map.json) and DATA.DAT. That
+   material remains the property of Blizzard Entertainment (formerly Silicon
+   & Synapse) and is not relicensed here. No game data is distributed in this
+   repository.
 
 2. Third-party components, which keep their own upstream licenses:
 
