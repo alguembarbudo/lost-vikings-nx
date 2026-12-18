@@ -1,0 +1,103 @@
+ICON := icon.jpg
+.DEFAULT_GOAL := switch
+
+include $(DEVKITPRO)/libnx/switch_rules
+
+override CC := $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-gcc
+override CXX := $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-g++
+
+SDL_CFLAGS := $(shell PKG_CONFIG_PATH=/opt/devkitpro/portlibs/switch/lib/pkgconfig /opt/devkitpro/msys2/usr/bin/pkg-config --cflags sdl2)
+SDL_LIBS := $(shell PKG_CONFIG_PATH=/opt/devkitpro/portlibs/switch/lib/pkgconfig /opt/devkitpro/msys2/usr/bin/pkg-config --libs sdl2)
+
+override SDL := $(SDL_CFLAGS)
+override PLATFORM_DEFINES := -DSDL_MAIN_HANDLED -DLOST_VIKINGS_SWITCH
+override PLATFORM_LDFLAGS := -specs=$(DEVKITPRO)/libnx/switch.specs
+override PLATFORM_LDFLAGS += -Wl,--wrap=hidLaShowControllerSupportForSystem
+override PLATFORM_LIBS := $(SDL_LIBS)
+
+override EXE_NAME := vikings.elf
+override OBJDIR := .obj-switch
+ifdef NOGENCODE
+override EXE_NAME := vikings.elf_nogen
+override OBJDIR := .obj-switch-nogen
+endif
+
+APP_TITLE := Lost Vikings
+APP_AUTHOR := Community Port
+APP_VERSION := 0.1.0
+
+# Switch: use the optimized runtime by default. Makefile pins the original m2c
+# translated VM units at -O0 in RELEASE=1 because -O2 miscompiles that code.
+RELEASE ?= 1
+ifeq ($(RELEASE),1)
+  ifdef NOGENCODE
+    override OBJDIR := .obj-switch-nogen-release
+  else
+    override OBJDIR := .obj-switch-release
+  endif
+endif
+
+# PUBLIC_BUILD=1 creates the distribution variant without SameBoy/mGBA
+# or the Mario GB Easter egg. The regular gameplay overlay remains enabled.
+# The separate object directory prevents reuse of private emulator objects.
+PUBLIC_BUILD ?= 1
+ifneq ($(PUBLIC_BUILD),1)
+$(error This branch is public-only; use release/friend-easter-egg-20261216 for the private emulator build.)
+endif
+ifeq ($(PUBLIC_BUILD),1)
+override PLATFORM_DEFINES += -DLOST_VIKINGS_PUBLIC_BUILD
+override OBJDIR := $(OBJDIR)-public
+# Do not inherit emulator toggles from the caller's environment.
+override SAMEBOY_SWITCH_ENABLED :=
+override MGBA_SWITCH_ENABLED :=
+else
+SAMEBOY_SWITCH_ENABLED := 1
+MGBA_SWITCH_ENABLED := 1
+MGBA_CORE_BUILD_DIR := $(OBJDIR)/mgba-core
+MGBA_CORE_LIB := $(MGBA_CORE_BUILD_DIR)/libmgba.a
+MGBA_CMAKE_HELPER := tools/mgba-switch-core
+MGBA_CMAKE_TOOLCHAIN := $(abspath third_party/mgba/src/platform/switch/CMakeToolchain.txt)
+endif
+
+include Makefile
+# Nintendo Switch: gerar codigo position-independent em todos os objetos.
+override CFLAGS += -fPIE
+override CXXFLAGS += -fPIE
+
+ifeq ($(PUBLIC_BUILD),1)
+# Math library remains required by the game even when mGBA is omitted.
+override PLATFORM_LIBS += -lm
+.PHONY: mgba-core
+mgba-core:
+	@echo "PUBLIC_BUILD=1: SameBoy and mGBA are excluded."
+else
+override PLATFORM_LIBS += $(MGBA_CORE_LIB) -lm
+
+.PHONY: mgba-core
+mgba-core:
+	@cmake -S "$(MGBA_CMAKE_HELPER)" -B "$(MGBA_CORE_BUILD_DIR)" -DCMAKE_TOOLCHAIN_FILE="$(MGBA_CMAKE_TOOLCHAIN)" -DCMAKE_POLICY_VERSION_MINIMUM=3.10 -DCMAKE_DEPENDS_USE_COMPILER=OFF
+	@cmake --build "$(MGBA_CORE_BUILD_DIR)" --target mgba --parallel 2
+	@test -f "$(MGBA_CORE_LIB)" || { echo "mGBA library missing: $(MGBA_CORE_LIB)"; exit 1; }
+
+# Order-only: make the static core before linking without passing the phony
+# target name to the linker command's $^ list.
+$(EXE_NAME): | mgba-core
+endif
+
+.PHONY: switch switch-nogen
+switch: vikings.nro
+switch-nogen: vikings_nogen.nro
+
+# CUSTOM_NACP_METADATA
+vikings.nacp: Makefile.switch
+	@nacptool --create "$(APP_TITLE)" "$(APP_AUTHOR)" "$(APP_VERSION)" "$@" $(NACPFLAGS)
+	@echo built ... $(notdir $@)
+
+vikings.nro: vikings.elf vikings.nacp
+	@elf2nro "$<" "$@" --nacp=vikings.nacp $(NROFLAGS) --icon=icon.jpg
+	@echo built ... $(notdir $@)
+
+
+vikings_nogen.nro: vikings.elf_nogen vikings.nacp
+	@elf2nro "$<" "$@" --nacp=vikings.nacp $(NROFLAGS) --icon=icon.jpg
+	@echo built ... $(notdir $@)

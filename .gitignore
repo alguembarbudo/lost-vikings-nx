@@ -1,0 +1,51 @@
+vikings_keymap_editor
+.obj-keymap-editor/
+# the build trees: .obj (the game), .obj-test, .obj-headless[-test], .obj-win[-test], -nogen / -bounds suffixes
+/.obj*/
+# the project's private working rules, never committed
+/CLAUDE.md
+# assets_raw/ is the DATA.DAT extraction (tools/data/extract_datadat.py) — never committed,
+# except the chunk role map, the one input of the console content build that is not game
+# content. The DSL text of the six world scripts (assets_raw/lvs/*.lvsf) is generated
+# locally by lvs_full.py from DATA.DAT and the canon runtime traces; do not commit it.
+assets_raw/*
+!assets_raw/chunk_map.json
+/assets/
+# the console content pack built by tools/assets/build_content.py (make content)
+/content/
+# mod packages exported by tools/assets/edit_server.py --export-mod: console-derived data, never committed
+/mods/
+# the Blizzard Arcade Collection's translation files (the language banks of the content pack): the user's, never committed
+/locale.strings
+/lv_snes_strings.json
+/bac/
+__pycache__/
+
+# Nix GC-root symlinks (toolchain pins)
+/.nix-sdl2-dev-root
+/.nix-tc-*
+
+# UX stage 6: fetched from nixpkgs by tools/assets/unifont_glyphs.py, not bundled
+fonts/unifont.otf
+
+# UX stage 11: the SC-55 option reads the module ROMs from here — Roland's images, never committed
+roms/
+*.bak_*
+ds_static.bin
+exe_static.bin
+*.nro
+*.nacp
+*.elf
+sdmc/
+*.bak*
+*.backup*
+*.log
+# Local/private game data and extracted validation payloads — never commit.
+/DATA.DAT
+/assets_raw_validation/
+
+# Historical copies and diagnostic backups are not part of the canonical source tree.
+/backups/
+/backup_boot_trace_*/
+/source-files-current-*/
+/lost-vikings-ui-source.zip
