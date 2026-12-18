@@ -1,0 +1,25 @@
+Lost Vikings NX
+Copyright (C) 2026 Gabriel Dias
+
+The original port code in this repository is licensed under the GNU General
+Public License, version 3 (GPL-3.0). See LICENSE.
+
+This license does not cover:
+
+1. Material derived from the 1992 game The Lost Vikings, including the m2c
+   output under src/vikings.exe*.cpp and src/_data.cpp, extracted assets and
+   DATA.DAT. That material remains the property of Blizzard Entertainment
+   (formerly Silicon & Synapse) and is not relicensed here. No game data is
+   distributed in this repository.
+
+2. Third-party components, which keep their own upstream licenses:
+
+   - src/sdl/third_party/xbrz          GPL-3.0 (with the MAME exception)
+   - src/sdl/third_party/nuked_sc55    GPL-2.0
+   - src/sdl/third_party/mt32emu       GPL-2.0 / LGPL-2.1
+   - src/sdl/third_party/hqx           LGPL-2.1
+   - src/sdl/third_party/snes_spc      LGPL-2.1
+   - src/adlmidi (submodule)           LGPL-3.0 (libADLMIDI)
+   - fonts/PressStart2P-Regular.ttf    SIL Open Font License 1.1
+
+   The license texts are kept in the respective directories.
