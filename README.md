@@ -171,6 +171,16 @@ Este port se apoia no trabalho de reconstrução de [akaWolf/LostVikings](https:
 
 ---
 
+## Licença
+
+O código original do port está licenciado sob **GPL-3.0** (ver [LICENSE](LICENSE)). O ficheiro [NOTICE](NOTICE) detalha o âmbito da licença e as licenças de terceiros.
+
+Essa licença **não cobre** o material derivado de The Lost Vikings (1992): o executável descompilado, os assets extraídos e DATA.DAT continuam propriedade da Blizzard Entertainment e não são relicenciados por este projeto.
+
+Componentes de terceiros mantêm as licenças dos seus autores: xBRZ (GPL-3.0), Nuked-SC55 (GPL-2.0), MT32Emu (GPL-2.0/LGPL-2.1), HQX e SNES_SPC (LGPL-2.1), libADLMIDI (LGPL-3.0) e Press Start 2P (OFL-1.1).
+
+---
+
 ## Estado do projeto
 
 Lost Vikings NX está em desenvolvimento. Recursos, compatibilidade e instruções podem mudar conforme o motor e a integração com o Nintendo Switch evoluem. Consulte o histórico do repositório e os documentos técnicos para acompanhar mudanças específicas.
