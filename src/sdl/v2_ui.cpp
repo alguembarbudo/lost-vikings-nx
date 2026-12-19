@@ -1108,33 +1108,6 @@ static bool edit_addr_key(SDL_Keycode k) {
     return true;
 }
 
-// Overlay toggle: controller START (+) or keyboard Q+E; opening it does not pause the game.
-static void menu_toggle(bool joycon_source = false) {
-    if (title_options_mode.load()) return;
-    if (!v2_ui_gameplay_active.load(std::memory_order_acquire)) return;
-
-    reset_pad_navigation();
-
-    if (v2_ui_menu_open.load()) {
-        v2_ui_menu_open.store(false, std::memory_order_release);
-        v2_ui_game_paused.store(false, std::memory_order_release);
-        character_screen = false;
-        lv2_preview_screen = false;
-        editing_addr = false;
-    } else {
-        ui_depth = 0;
-        ui_page = PAGE_GAME;
-        cursor = 0;
-        character_screen = false;
-        lv2_preview_screen = false;
-        editing_addr = false;
-        v2_ui_menu_open.store(true, std::memory_order_release);
-
-        // Joy-Con separado pausa porque não sobra controle para movimentação.
-        v2_ui_game_paused.store(joycon_source, std::memory_order_release);
-    }
-}
-
 // L3 toggles SameBoy and R3 toggles mGBA only on the title screen; neither is a gameplay/menu action.
 namespace {
 enum PadNav { NAV_NONE = 0, NAV_UP, NAV_DOWN, NAV_LEFT, NAV_RIGHT };
@@ -1535,11 +1508,6 @@ bool v2_ui_handle_pad(const SDL_Event* e) {
             return true;
         }
 
-        // + e - alternam o overlay; são equivalentes.
-        if (b == SDL_CONTROLLER_BUTTON_START || b == SDL_CONTROLLER_BUTTON_BACK) {
-            if (down) menu_toggle(joycon);
-            return true;
-        }
         if (!v2_ui_menu_open.load()) return false;
 
         const int nav = nav_of_button(b);
@@ -1679,18 +1647,6 @@ bool v2_ui_handle_event(const SDL_Event* e) {
         v2_ui_password_error.store(false, std::memory_order_release);
         v2_ui_title_password_request.store(false, std::memory_order_release);
     }
-    // Keyboard M mirrors controller START (+): open/close the overlay.
-    if (k == SDLK_m) {
-        if (down && !rep) {
-            menu_toggle();
-            ui_trace("M/START");
-        }
-        return true;
-    }    if (g_debug_mode) {                          // debug tools outside the menu
-        if (k == SDLK_F8) { v2_ui_rewind_hold = down; return true; }
-        if (k == SDLK_F2) { if (down && !rep) v2_ui_req_save = sel_slot; return true; }
-        if (k == SDLK_F3) { if (down && !rep) v2_ui_req_load = sel_slot; return true; }
-    }
     if (!v2_ui_menu_open.load()) return false;
     if (editing_addr) return down ? edit_addr_key(k) : false;
     if (!down) return false; // always forward KEYUP to release any gameplay key held before opening the overlay
@@ -1786,42 +1742,10 @@ bool v2_ui_draw(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, bool transpa
             v2_boot_trace(trace);
         }
     }
-    // debug: V2_UI_TEST=<frame> opens the menu by itself after that many
-    // presented frames (headless/dummy-video review of the overlay)
-    { static int test = -2, frames = 0; frames++;
-      if (test == -2) { const char* e = getenv("V2_UI_TEST"); test = (e && *e) ? atoi(e) : -1; }
-      if (test > 0 && frames == test && v2_ui_gameplay_active.load(std::memory_order_acquire)) v2_ui_menu_open = true; }
     const bool hc=v2_options.ui_high_contrast.load();
     const uint32_t WHITE=SDL_MapRGBA(fmt,255,255,255,255);
     const uint32_t YELLOW=hc?SDL_MapRGBA(fmt,80,255,255,255):SDL_MapRGBA(fmt,255,230,80,255);
     const uint32_t GREY=hc?WHITE:SDL_MapRGBA(fmt,160,160,160,255);
-    // STATS overlay (2026-09-11): the pacing, the sub-frame delivery and the audio health, top
-    // right — painted first, so the options menu below draws over it when both are up
-    if (v2_options.stats.load()) {
-        extern bool v2_smooth_effective(void);
-        char st[8][48]; int m = 0;
-        static const char* const SMOOTH_NAMES[3] = { "NONE", "AUTO", "ON" };
-        // MEAS = the refresh measured over the long window (render_v2.cpp; -- until it settles)
-        if (v2_stats.vsync_locked.load()) {
-            const int mh = v2_stats.measured_hz_x100.load();
-            if (mh) snprintf(st[m++], 48, "LOCK ON %.2f HZ  MEAS %.2f HZ  PRESENT %.2f MS", v2_stats.display_hz_x100.load() / 100.0, mh / 100.0, v2_stats.present_ms_x100.load() / 100.0);
-            else snprintf(st[m++], 48, "LOCK ON %.2f HZ  MEAS --  PRESENT %.2f MS", v2_stats.display_hz_x100.load() / 100.0, v2_stats.present_ms_x100.load() / 100.0);
-        }
-        else snprintf(st[m++], 48, "NO VSYNC LOCK  TIMER 60 HZ  PRESENT %.2f MS", v2_stats.present_ms_x100.load() / 100.0);
-        snprintf(st[m++], 48, "PACING %s  SMOOTH %s %s  KX %d", v2_options.pacing.load() ? "VRR" : "VSYNC", SMOOTH_NAMES[v2_options.smooth.load() % 3], v2_smooth_effective() ? "ON" : "OFF", v2_stats.kx.load());   // KX = the sub-pixel presentation's k (0 = the flat frame)
-        snprintf(st[m++], 48, "SUBFRAMES %d/FRAME  DROPS %u  DOUBLES %u  LATE %u", v2_stats.subframes_per_frame.load(), (unsigned)v2_stats.flip_drops.load(), (unsigned)v2_stats.flip_doubles.load(), (unsigned)v2_stats.present_late.load());
-        snprintf(st[m++], 48, "FRAME %.1f MS  WORK %.1f MS  SLOW %u", v2_stats.frame_ms_x100.load() / 100.0, v2_stats.work_ms_x100.load() / 100.0, (unsigned)v2_stats.slow_frames.load());
-        snprintf(st[m++], 48, "PRESENTER %.2f MS AFTER LATCH", v2_stats.presenter_ms_x100.load() / 100.0);   // its own work before the present (sizes the latch margin)
-        if (v2_options.frame_delay.load()) snprintf(st[m++], 48, "FRAME DELAY %.1f MS  LATE %u", v2_stats.frame_delay_ms_x100.load() / 100.0, (unsigned)v2_stats.frame_delay_late.load());   // the game's late frame start (v2_timing.h)
-        snprintf(st[m++], 48, "AUDIO %d @ %d  UNDERRUNS %u  CLIP %u  CB OVER %u", v2_stats.audio_samples.load(), v2_stats.audio_rate.load(), (unsigned)v2_stats.audio_underruns.load(), (unsigned)v2_stats.audio_clips.load(), (unsigned)v2_stats.audio_cb_overruns.load());
-        extern int v2_present_w;   // render_v2_test.cpp: the frame's width (w is the buffer's stride)
-        int maxlen = 0; for (int i = 0; i < m; i++) maxlen = maxlen > (int)strlen(st[i]) ? maxlen : (int)strlen(st[i]);
-        const int bw = maxlen * 6 + 10, bh = m * 9 + 6, y0 = 4;
-        int x0 = v2_present_w - bw - 4; if (x0 < 0) x0 = 0;
-        darken_box(rgba, w, h, fmt, x0, y0, bw, bh);
-        for (int i = 0; i < m; i++) put_text(rgba, w, h, fmt, x0 + 5, y0 + 3 + i * 9, st[i], i == 0 ? YELLOW : WHITE);
-        drew = true;
-    }
     if (v2_ui_menu_open.load() && lv2_preview_screen) {
         const int bw = (w < 312) ? w - 8 : 304;
         const int bh = (h < 232) ? h - 8 : 224;
@@ -1927,12 +1851,6 @@ bool v2_ui_draw(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, bool transpa
         put_text(rgba, w, h, fmt, 7, h - 9,
                  ui_text("USE THE ORIGINAL PASSWORD CONTROLS",
                          "USE OS CONTROLES NATIVOS DA SENHA"), WHITE);
-        drew = true;
-    }
-    if (!toast_text.empty() && SDL_GetTicks() < toast_until) {
-        int len = utf8_length(toast_text.c_str());
-        darken_box(rgba, w, h, fmt, 8, h - 20, len * 6 + 8, 13);
-        put_text(rgba, w, h, fmt, 12, h - 17, toast_text.c_str(), YELLOW);
         drew = true;
     }
 #if defined(LOST_VIKINGS_SWITCH) && !defined(LOST_VIKINGS_PUBLIC_BUILD)
