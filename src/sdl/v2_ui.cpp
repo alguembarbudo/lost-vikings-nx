@@ -8,7 +8,6 @@
 #include "v2_boot_trace.h"
 #include "v2_net.h"        // multiplayer host/join actions in the UI
 #include "v2_coop.h"
-#include "v2_stats.h"      // 2026-09-11: the STATS overlay's figures
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -443,32 +442,9 @@ static int character_choice = 0;
 static bool lv2_preview_screen = false;
 static int lv2_preview_focus = 0, lv2_preview_row = 0;
 static bool editing_addr = false;           // the JOIN line takes the address from the keyboard
-static std::string toast_text; static uint32_t toast_until = 0;
 static const char* ui_text(const char* en, const char* pt);
 void v2_ui_toast(const char* text) {
-    if (!text) return;
-    const char* shown = text;
-    if (v2_options.ui_language.load()) {
-        static const struct { const char* en; const char* pt; } T[] = {
-            {"STATE SAVED","JOGO SALVO"}, {"SAVE FAILED","FALHA AO SALVAR"},
-            {"STATE LOADED","JOGO CARREGADO"}, {"LOAD FAILED","FALHA AO CARREGAR"},
-            {"STATE SENT TO ALL","ESTADO ENVIADO A TODOS"}, {"ONLY THE HOST LOADS","SOMENTE O ANFITRIÃO CARREGA"},
-            {"HOSTING - PLAYERS MAY JOIN","PARTIDA CRIADA - AGUARDANDO"},
-            {"HOST FAILED","FALHA AO CRIAR PARTIDA"}, {"CONNECTING...","CONECTANDO..."},
-            {"JOIN FAILED","FALHA AO ENTRAR"}, {"LEVEL JUMP","MUDANÇA DE FASE"},
-            {"REWIND: EMPTY","RETROCESSO VAZIO"}, {"SCENE SKIPPED","CENA IGNORADA"},
-            {"RESTARTING LEVEL","REINICIANDO FASE"}, {"VIKING NOT AVAILABLE HERE","VIKING INDISPONÍVEL"},
-            {"VIKING IN USE BY ANOTHER PLAYER","VIKING EM USO POR OUTRO JOGADOR"},
-            {"NOT IN A NETWORK GAME","INDISPONÍVEL EM JOGO EM REDE"},
-            {"NOT WHILE RECORDING","INDISPONÍVEL DURANTE GRAVAÇÃO"},
-            {"NOT WHILE REPLAYING","INDISPONÍVEL DURANTE REPRODUÇÃO"},
-            {"CANNOT PAUSE NETWORK GAME","NÃO É POSSÍVEL PAUSAR JOGO EM REDE"},
-            {"ALREADY IN A NETWORK GAME","JÁ ESTÁ EM JOGO EM REDE"}
-        };
-        for (const auto& e : T) if (!strcmp(text, e.en)) { shown = e.pt; break; }
-    }
-    toast_text = shown;
-    toast_until = SDL_GetTicks() + 1800;
+    if (text) fprintf(stderr, "TOAST: %s\n", text);
 }
 
 enum UiPage {
@@ -865,8 +841,7 @@ static void open_mgba_browser() {
 
 static bool title_emulator_hotkeys_allowed() {
     return v2_ui_title_screen_active.load(std::memory_order_acquire) &&
-           !v2_ui_menu_open.load(std::memory_order_acquire) &&
-           !title_options_mode.load(std::memory_order_acquire);
+           !v2_ui_menu_open.load(std::memory_order_acquire);
 }
 
 static void toggle_sameboy_from_title() {
@@ -1231,33 +1206,18 @@ bool v2_ui_handle_pad(const SDL_Event* e) {
         const bool right_trigger = axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT;
         if (left_trigger || right_trigger) {
             bool& held = left_trigger ? g_l2_pressed : g_r2_pressed;
-            const bool title_options = title_options_mode.load(std::memory_order_acquire);
-            const bool overlay = v2_ui_menu_open.load(std::memory_order_acquire) && !title_options;
-            const bool inventory = v2_ui_inventory_open.load(std::memory_order_acquire) &&
-                                   !overlay && !title_options;
+            const bool inventory = v2_ui_inventory_open.load(std::memory_order_acquire);
             const bool pressed = e->caxis.value > 16000;
 
-            if ((!overlay && !inventory) ||
+            if (!inventory ||
                 v2_coop_pad_joycon_side((int)e->caxis.which) != 0 ||
                 v2_coop_pad_player_index((int)e->caxis.which) != 0) {
                 held = false;
                 return true;
             }
             if (pressed && !held) {
-                if (overlay) {
-                    if (left_trigger) {
-                        if (editing_addr) edit_addr_key(SDLK_ESCAPE);
-                        else back_page();
-                        ui_trace("L2/BACK");
-                    } else {
-                        if (editing_addr) edit_addr_key(SDLK_RETURN);
-                        else activate();
-                        ui_trace("R2/OK");
-                    }
-                } else {
-                    v2_ui_inventory_nav_edges.fetch_or(
-                        left_trigger ? 0x1000u : 0x8000u, std::memory_order_release);
-                }
+                v2_ui_inventory_nav_edges.fetch_or(
+                    left_trigger ? 0x1000u : 0x8000u, std::memory_order_release);
             }
             held = pressed;
             return true;
@@ -1408,20 +1368,9 @@ bool v2_ui_handle_pad(const SDL_Event* e) {
     if (e->type == SDL_CONTROLLERBUTTONDOWN || e->type == SDL_CONTROLLERBUTTONUP) {
         const bool down = e->type == SDL_CONTROLLERBUTTONDOWN;
         const Uint8 b = e->cbutton.button;
-        if (title_options_mode.load(std::memory_order_acquire) && down) {
-            const Item selected = menu_item_at(cursor);
-            char pad_trace[192];
-            snprintf(pad_trace, sizeof(pad_trace),
-                     "TITLE_OPTIONS: PAD_INPUT_DIAG button=%u page=%d depth=%d cursor=%d item=%d is_password=%d",
-                     (unsigned)b, (int)ui_page, ui_depth, cursor, (int)selected,
-                     selected == IT_NATIVE_PASSWORD ? 1 : 0);
-            v2_boot_trace(pad_trace);
-        }
-        if ((v2_ui_title_password_request.load(std::memory_order_acquire) ||
-             v2_ui_password_screen_active.load(std::memory_order_acquire) ||
-             v2_ui_title_options_done.load(std::memory_order_acquire)) &&
-            b == SDL_CONTROLLER_BUTTON_START) return true;        const int side = v2_coop_pad_joycon_side(e->cbutton.which);
-        const bool joycon = side != 0;
+        if (v2_ui_password_screen_active.load(std::memory_order_acquire) &&
+            b == SDL_CONTROLLER_BUTTON_START) return true;
+        const int side = v2_coop_pad_joycon_side(e->cbutton.which);
 
         const bool sl = ((side < 0 || side == 0) && b == SDL_CONTROLLER_BUTTON_PADDLE2) ||
                         ((side > 0 || side == 0) && b == SDL_CONTROLLER_BUTTON_PADDLE3);
@@ -1464,92 +1413,12 @@ bool v2_ui_handle_pad(const SDL_Event* e) {
                      down ? 1 : 0);
             v2_boot_trace(pad_diag);
         }
-        // OPTIONS nativo continua independente do overlay de gameplay.
-        if (title_options_mode.load()) {
-            if (b == SDL_CONTROLLER_BUTTON_START) return true;
-
-            if (b == SDL_CONTROLLER_BUTTON_BACK || b == SDL_CONTROLLER_BUTTON_B) {
-                if (down) back_page();
-                return true;
-            }
-
-            if (sl) { if (down) back_page(); return true; }
-            if (sr) {
-                if (down) {
-                    if (editing_addr) edit_addr_key(SDLK_RETURN);
-                    else activate();
-                }
-                return true;
-            }
-
-            const int nav = nav_of_button(b);
-            if (nav != NAV_NONE) {
-                if (down) nav_press(nav); else nav_release(nav);
-                return true;
-            }
-
-            if (b == SDL_CONTROLLER_BUTTON_A) {
-                if (down) {
-                    if (editing_addr) edit_addr_key(SDLK_RETURN);
-                    else activate();
-                }
-                return true;
-            }
-            if (b == SDL_CONTROLLER_BUTTON_X ||
-                b == SDL_CONTROLLER_BUTTON_LEFTSHOULDER) {
-                if (down) adjust(-1);
-                return true;
-            }
-            if (b == SDL_CONTROLLER_BUTTON_Y ||
-                b == SDL_CONTROLLER_BUTTON_RIGHTSHOULDER) {
-                if (down) adjust(+1);
-                return true;
-            }
-            return true;
-        }
-
-        if (!v2_ui_menu_open.load()) return false;
-
-        const int nav = nav_of_button(b);
-        if (nav != NAV_NONE) {
-            if (down) nav_press(nav); else nav_release(nav);
-            return true;
-        }
-
-        // Joy-Con separado: SL volta, SR confirma.
-        if (sl) {
-            if (down) back_page();
-            return true;
-        }
-        if (sr) {
-            if (down) {
-                if (editing_addr) edit_addr_key(SDLK_RETURN);
-                else activate();
-            }
-            return true;
-        }
-
-        // A/B/X/Y seguem sendo gameplay no overlay do controle completo.
-        if (b == SDL_CONTROLLER_BUTTON_A || b == SDL_CONTROLLER_BUTTON_B ||
-            b == SDL_CONTROLLER_BUTTON_X || b == SDL_CONTROLLER_BUTTON_Y) {
-            return false;
-        }
-
-        // L/R do controle completo continuam sendo gameplay.
-        if (!joycon && (b == SDL_CONTROLLER_BUTTON_LEFTSHOULDER ||
-                        b == SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)) {
-            return false;
-        }
-
-        // L/R físicos do Joy-Con e L3/R3 não têm ação no overlay.
-        return true;
     }
 
     if (e->type == SDL_CONTROLLERAXISMOTION) {
         const int side = v2_coop_pad_joycon_side(e->caxis.which);
         const bool joycon = side != 0;
         const Uint8 axis = e->caxis.axis;
-        const bool title_options = title_options_mode.load();
 
         const bool lx = axis == SDL_CONTROLLER_AXIS_LEFTX;
         const bool ly = axis == SDL_CONTROLLER_AXIS_LEFTY;
@@ -1576,13 +1445,6 @@ bool v2_ui_handle_pad(const SDL_Event* e) {
             return false;
         }
 
-        // The overlay uses the D-pad. Analog sticks remain available to the
-        // gameplay layer; in particular the left stick keeps moving the Viking.
-        if (v2_ui_menu_open.load(std::memory_order_acquire) || title_options)
-            return false;
-
-        reset_pad_navigation();
-        return false;
     }
 
     return false;
@@ -1606,16 +1468,6 @@ void v2_ui_pad_tick() {
         v2_ui_inventory_nav_edges.store(0, std::memory_order_release);
     }
 
-    if (!v2_ui_menu_open.load()) {
-        g_nav_held = NAV_NONE;
-        g_nav_ax = g_nav_ay = 0;
-        g_stick_nav = NAV_NONE;
-        return;
-    }
-    if (g_nav_held == NAV_NONE) return;
-    if ((int32_t)(now - g_nav_next_ms) < 0) return;
-    nav_fire(g_nav_held);
-    g_nav_next_ms = now + NAV_REPEAT_MS;
 }
 
 // Keyboard only: the controller events go through the event loop's controller case, which
@@ -1647,50 +1499,9 @@ bool v2_ui_handle_event(const SDL_Event* e) {
         v2_ui_password_error.store(false, std::memory_order_release);
         v2_ui_title_password_request.store(false, std::memory_order_release);
     }
-    if (!v2_ui_menu_open.load()) return false;
-    if (editing_addr) return down ? edit_addr_key(k) : false;
-    if (!down) return false; // always forward KEYUP to release any gameplay key held before opening the overlay
-    switch (k) {
-    case SDLK_ESCAPE: back_page(); break;
-    case SDLK_UP:     if (lv2_preview_screen) lv2_preview_row = (lv2_preview_row + 8) % 9; else if (character_screen) character_choice = (character_choice + 2) % 3; else cursor = (cursor - 1 + n_items()) % n_items(); break;
-    case SDLK_DOWN:   if (lv2_preview_screen) lv2_preview_row = (lv2_preview_row + 1) % 9; else if (character_screen) character_choice = (character_choice + 1) % 3; else cursor = (cursor + 1) % n_items(); break;
-    case SDLK_LEFT:   adjust(-1); break;
-    case SDLK_RIGHT:  adjust(+1); break;
-    case SDLK_RETURN: case SDLK_SPACE: case SDLK_KP_ENTER: activate(); break;
-        default: return false;
-    }
-    return true;
+    return false;
 }
 
-static void draw_lv2_preview_sprite(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt,
-                                    int x0, int y0, int scale, bool scorch, int row) {
-    const uint8_t count = scorch ? LV2_SCORCH_COUNTS[row] : LV2_FANG_COUNTS[row];
-    if (!count) return;
-    const unsigned frame = (SDL_GetTicks() / 115u) % count;
-    const unsigned char* bank = scorch ? LV2_SCORCH_RGBA4444 : LV2_FANG_RGBA4444;
-    const size_t frame_off = ((size_t)row * 10u + frame) * 32u * 32u * 2u;
-    const unsigned char* src = bank + frame_off;
-    for (int sy = 0; sy < 32; ++sy) {
-        for (int sx = 0; sx < 32; ++sx) {
-            const size_t p = ((size_t)sy * 32u + (unsigned)sx) * 2u;
-            const uint16_t q = (uint16_t)((src[p] << 8) | src[p + 1]);
-            const unsigned a = q & 0x0Fu;
-            if (!a) continue;
-            const uint8_t r = (uint8_t)(((q >> 12) & 0x0Fu) * 17u);
-            const uint8_t g = (uint8_t)(((q >> 8) & 0x0Fu) * 17u);
-            const uint8_t b = (uint8_t)(((q >> 4) & 0x0Fu) * 17u);
-            const uint32_t color = SDL_MapRGBA(fmt, r, g, b, (uint8_t)(a * 17u));
-            for (int dy = 0; dy < scale; ++dy) {
-                const int py = y0 + sy * scale + dy;
-                if (py < 0 || py >= h) continue;
-                for (int dx = 0; dx < scale; ++dx) {
-                    const int px = x0 + sx * scale + dx;
-                    if (px >= 0 && px < w) rgba[py * w + px] = color;
-                }
-            }
-        }
-    }
-}
 bool v2_ui_draw(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, bool transparent) {
     g_ui_transparent = transparent;
     bool drew = false;
@@ -1701,140 +1512,10 @@ bool v2_ui_draw(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, bool transpa
         v2_options_ensure_loaded();
     }
 #endif
-    if (v2_ui_title_options_request.exchange(false, std::memory_order_acq_rel) && v2_ui_title_screen_active.load(std::memory_order_acquire)) {
-            v2_options_ensure_loaded();
-            title_options_config_page = false;
-            ui_depth = 0;
-            ui_page = PAGE_OPTIONS;
-            cursor = 0;
-            character_screen = false;
-            lv2_preview_screen = false;
-            editing_addr = false;
-            title_options_mode.store(true, std::memory_order_release);
-            v2_ui_game_paused.store(false, std::memory_order_release);
-            v2_ui_menu_open.store(true, std::memory_order_release);
-            v2_ui_title_options_opened.store(true, std::memory_order_release);
-            {
-                char trace[192];
-                snprintf(trace, sizeof(trace),
-                    "TITLE_OPTIONS: PRESENTER_OPENED page=%d depth=%d menu=%d paused=%d",
-                    (int)ui_page, ui_depth,
-                    (int)v2_ui_menu_open.load(std::memory_order_acquire),
-                    (int)v2_ui_game_paused.load(std::memory_order_acquire));
-                v2_boot_trace(trace);
-            }
-            fprintf(stderr, "V2-TITLE-OPTIONS: interface aberta no presenter\n");
-        }
-
-    if (title_options_mode.load(std::memory_order_acquire)) {
-        static uint32_t title_options_presenter_trace_tick = 0;
-        const uint32_t trace_now = SDL_GetTicks();
-        if ((uint32_t)(trace_now - title_options_presenter_trace_tick) >= 2000) {
-            title_options_presenter_trace_tick = trace_now;
-            char trace[192];
-            snprintf(trace, sizeof(trace),
-                "TITLE_OPTIONS: PRESENTER_HEARTBEAT menu=%d paused=%d opened=%d done=%d page=%d depth=%d",
-                (int)v2_ui_menu_open.load(std::memory_order_acquire),
-                (int)v2_ui_game_paused.load(std::memory_order_acquire),
-                (int)v2_ui_title_options_opened.load(std::memory_order_acquire),
-                (int)v2_ui_title_options_done.load(std::memory_order_acquire),
-                (int)ui_page, ui_depth);
-            v2_boot_trace(trace);
-        }
-    }
     const bool hc=v2_options.ui_high_contrast.load();
     const uint32_t WHITE=SDL_MapRGBA(fmt,255,255,255,255);
     const uint32_t YELLOW=hc?SDL_MapRGBA(fmt,80,255,255,255):SDL_MapRGBA(fmt,255,230,80,255);
     const uint32_t GREY=hc?WHITE:SDL_MapRGBA(fmt,160,160,160,255);
-    if (v2_ui_menu_open.load() && lv2_preview_screen) {
-        const int bw = (w < 312) ? w - 8 : 304;
-        const int bh = (h < 232) ? h - 8 : 224;
-        const int x0 = (w - bw) / 2, y0 = (h - bh) / 2;
-        darken_box(rgba, w, h, fmt, x0, y0, bw, bh);
-        darken_box(rgba, w, h, fmt, x0 + 3, y0 + 3, bw - 6, 13);
-        put_text(rgba, w, h, fmt, x0 + 10, y0 + 7, ui_text("LOST VIKINGS 2 - SPRITE PREVIEW", "LOST VIKINGS 2 - PRÉVIA DE SPRITES"), YELLOW);
-        put_text(rgba, w, h, fmt, x0 + 18, y0 + 30, "FANG", lv2_preview_focus == 0 ? YELLOW : WHITE);
-        put_text(rgba, w, h, fmt, x0 + bw - 62, y0 + 30, "SCORCH", lv2_preview_focus == 1 ? YELLOW : WHITE);
-        const int scale = 2;
-        const int sw = 32 * scale;
-        const int left_x = x0 + (bw / 2 - sw - 14) / 2;
-        const int right_x = x0 + bw / 2 + (bw / 2 - sw) / 2;
-        const int sprite_y = y0 + 49;
-        draw_lv2_preview_sprite(rgba, w, h, fmt, left_x, sprite_y, scale, false, lv2_preview_row);
-        draw_lv2_preview_sprite(rgba, w, h, fmt, right_x, sprite_y, scale, true, lv2_preview_row);
-        char info[48];
-        snprintf(info, sizeof info, "ANIM ROW %d/8  FANG %d  SCORCH %d", lv2_preview_row, (int)LV2_FANG_COUNTS[lv2_preview_row], (int)LV2_SCORCH_COUNTS[lv2_preview_row]);
-        put_text(rgba, w, h, fmt, x0 + 10, y0 + bh - 32, info, WHITE);
-        put_text(rgba, w, h, fmt, x0 + 10, y0 + bh - 17, "UP/DOWN ROW  LEFT/RIGHT FOCUS  ESC/B BACK", GREY);
-        drew = true;
-    } else if (v2_ui_menu_open.load() && character_screen) {
-        const int bw = 176, bh = 92, x0 = (w - bw) / 2, y0 = (h - bh) / 2;
-        darken_box(rgba, w, h, fmt, x0, y0, bw, bh);
-        put_text(rgba, w, h, fmt, x0 + 12, y0 + 10, ui_text("CHOOSE YOUR VIKING", "ESCOLHA SEU VIKING"), YELLOW);
-        for (int i = 0; i < 3; ++i) {
-            const int x = x0 + 12 + i * 52;
-            const uint32_t color = i == character_choice ? YELLOW : WHITE;
-            put_text(rgba, w, h, fmt, x, y0 + 34, i == 0 ? "ERIK" : i == 1 ? "BALEOG" : "OLAF", color);
-            if (i == character_choice) put_text(rgba, w, h, fmt, x, y0 + 47, "SELECT", color);
-        }
-        put_text(rgba, w, h, fmt, x0 + 12, y0 + 72, ui_text("A SELECT  B BACK", "A SELECIONA  B VOLTA"), WHITE);
-        drew = true;
-    } else if (v2_ui_menu_open.load()) {
-        const int total_items=n_items();
-        char rows[IT_COUNT][80];
-        int maxlen=0;
-        for(int i=0;i<total_items&&i<IT_COUNT;i++) {
-            format_menu_item(menu_item_at(i),rows[i],sizeof rows[i]);
-            const int len=utf8_length(rows[i]); if(len>maxlen) maxlen=len;
-        }
-        if(cursor<0) cursor=0;
-        if(cursor>=total_items) cursor=total_items-1;
-        const int max_vis=14, vis_rows=total_items>max_vis?max_vis:total_items;
-        int scroll=0;
-        if(total_items>max_vis) {
-            scroll=cursor-max_vis/2;
-            if(scroll<0) scroll=0;
-            if(scroll>total_items-max_vis) scroll=total_items-max_vis;
-        }
-        char hdr[80];
-        snprintf(hdr,sizeof hdr,"%s  [%d/%d]",page_title(),total_items?cursor+1:0,total_items);
-        const int hdr_len=utf8_length(hdr); if(hdr_len>maxlen) maxlen=hdr_len;
-        const char* footer=ui_text("A SELECT  B BACK  START CLOSE","A SELECIONA  B VOLTA  + FECHA");
-        const int footer_len=utf8_length(footer); if(footer_len>maxlen) maxlen=footer_len;
-        const int bar_w=total_items>max_vis?6:0;
-        const bool title_fullscreen = title_options_mode.load(std::memory_order_acquire);
-        const int bw = title_fullscreen ? w : maxlen*6+18+bar_w;
-        const int bh = title_fullscreen ? h : (vis_rows+2)*9+12;
-        const int x0 = title_fullscreen ? 0 : (w>bw?(w-bw)/2:4);
-        const int y0 = title_fullscreen ? 0 : (h>bh?(h-bh)/2:4);
-        darken_box(rgba,w,h,fmt,x0,y0,bw,bh);
-        darken_box(rgba,w,h,fmt,x0+2,y0+2,bw-4,10);
-        put_text(rgba,w,h,fmt,x0+6,y0+3,hdr,YELLOW);
-        for(int r=0;r<vis_rows;r++) {
-            const int idx=scroll+r, ry=y0+14+r*9;
-            const bool cur=idx==cursor;
-            if(cur) {
-                darken_box(rgba,w,h,fmt,x0+3,ry-1,bw-6-bar_w,9);
-                put_text(rgba,w,h,fmt,x0+5,ry,">",YELLOW);
-            }
-            put_text(rgba,w,h,fmt,x0+13,ry,rows[idx],cur?YELLOW:WHITE);
-        }
-        const int foot_y=y0+14+vis_rows*9+1;
-        put_text(rgba,w,h,fmt,x0+5,foot_y,footer,GREY);
-        if(total_items>max_vis) {
-            const int track_x=x0+bw-7, track_y=y0+14, track_h=vis_rows*9;
-            darken_box(rgba,w,h,fmt,track_x,track_y,4,track_h);
-            int thumb_h=(track_h*max_vis)/total_items;
-            if(thumb_h<8) thumb_h=8; if(thumb_h>track_h) thumb_h=track_h;
-            const int max_scroll=total_items-max_vis;
-            int thumb_y=track_y;
-            if(max_scroll>0&&track_h>thumb_h) thumb_y+=((track_h-thumb_h)*scroll)/max_scroll;
-            put_text(rgba,w,h,fmt,track_x-1,track_y-2,"^",scroll>0?YELLOW:GREY);
-            for(int ty=thumb_y;ty<thumb_y+thumb_h;ty+=3) put_text(rgba,w,h,fmt,track_x-1,ty,"|",YELLOW);
-            put_text(rgba,w,h,fmt,track_x-1,track_y+track_h-4,"v",scroll<max_scroll?YELLOW:GREY);
-        }
-        drew=true;
-    }
     if (v2_ui_password_screen_active.load(std::memory_order_acquire) &&
         !v2_ui_menu_open.load(std::memory_order_acquire) && w > 40 && h > 28) {
         // Keep the native DOS password text/glyphs untouched; this thin chrome
