@@ -9925,6 +9925,20 @@ static void v2_ui_service(uint8_t* s) {
     const bool gameplay_active = !native_title && ((v2gs(s).level_flags_b() & 1) != 0);
     v2_ui_set_native_title_active(native_title);
     v2_ui_set_gameplay_active(gameplay_active);
+    // The native 1C6 title script parks at DS_LAST_CHAR=0x7FFF while its
+    // PASSWORD branch waits for the removed port presenter. Release it to
+    // 0x7FFE so the original password page continues, and tell op_D2 that the
+    // native password chrome is now active.
+    {
+        const uint16_t level = v2gs(s).level();
+        if ((level == 0x26 || level == 0x27) &&
+            v2gs(s).last_char() == 0x7FFF &&
+            !v2_ui_password_screen_active.load(std::memory_order_acquire)) {
+            v2gs(s).last_char(0x7FFE);
+            v2_ui_title_password_request.store(true, std::memory_order_release);
+            v2_boot_trace("TITLE: native password handoff 7FFF -> 7FFE");
+        }
+    }
     v2_options_ensure_loaded();
     if (v2_ui_nlevels.load() == 0 && v2_shadow_initialized) v2_ui_fill_levels(s);
     // the menu pauses the game at the tick boundary (the presenter keeps running) Ã¢â‚¬â€
