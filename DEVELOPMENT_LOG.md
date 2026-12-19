@@ -1,9 +1,11 @@
+> Nota: nesta versão pública, as referências ao ambiente de execução foram generalizadas para "emulador".
+
 ## 2026-12-16 — Branch pública travada no perfil sem emuladores
 
 - A branch release/public-no-emulators-20261216 agora define PUBLIC_BUILD ?= 1 por padrão e aborta com erro se PUBLIC_BUILD for definido como 0.
 - A variante pública continua mantendo o overlay normal, OPTIONS, inventário, PASSWORD e co-op local; os cores SameBoy/mGBA e o caminho de Easter egg permanecem excluídos pelo pré-processador.
 - A branch release/friend-easter-egg-20261216 continua com emuladores e Easter egg para compartilhamento privado.
-- Revisão estática confirma a macro pública aplicada pelo Makefile; build devkitPro e teste no Lichii da variante pública permanecem pendentes.
+- Revisão estática confirma a macro pública aplicada pelo Makefile; build devkitPro e teste no emulador da variante pública permanecem pendentes.
 
 ## 2026-12-16 — Variante pública sem emuladores, mantendo overlay
 
@@ -13,7 +15,7 @@
 - src/sdl/v2_ui.cpp exclui somente a integração dos emuladores, atalhos L3/R3, navegador de ROMs, renderização dos emuladores e Easter egg Mario GB na variante pública.
 - Menu overlay normal, OPTIONS, inventário, controles e cooperativo permanecem no código comum.
 - Comando público NOGENCODE: make -j4 -f Makefile.switch PUBLIC_BUILD=1 NOGENCODE=1 switch-nogen.
-- Validação realizada nesta etapa: revisão estática das alterações remotas. Build devkitPro/NRO e teste no Lichii ainda pendentes.
+- Validação realizada nesta etapa: revisão estática das alterações remotas. Build devkitPro/NRO e teste no emulador ainda pendentes.
 
 ## 2026-12-10 — Integração mGBA para GBA (implementada no código; build pendente)
 
@@ -22,7 +24,7 @@
 - R3 abre o seletor de ROMs GBA em `sdmc:/switch/lost-vikings-nx/roms`; suporta `.gba` e `.agb`, navegação D-pad/stick, A para iniciar e B/R3 para voltar.
 - Durante o jogo GBA, R3 retorna ao Lost Vikings; controles A/B, X/Y, L/R, Start/Select, direcional e analógico são encaminhados ao core.
 - Áudio SDL2 com conversão de taxa via SDL_AudioStream; saves `.sav` ao lado da ROM, mantidos pelo VFile gravável do mGBA e sincronizados no unload/fechamento.
-- Nenhuma compilação ou instalação executada nesta etapa. Build, validação do NRO e teste em Lichii/Switch permanecem pendentes.
+- Nenhuma compilação ou instalação executada nesta etapa. Build, validação do NRO e teste em emulador/Switch permanecem pendentes.
 - Backups dos arquivos preexistentes criados em `backups/mgba-switch-integration-<timestamp>`. Sem commit, push ou staging.
 ## 2026-12-07 — Controles Switch: inventário, Joy-Con e overlay
 
@@ -41,7 +43,7 @@
 
 ## 1. Objetivo
 
-Portar e executar Lost Vikings no Nintendo Switch, usando o Lichii como ambiente de teste.
+Portar e executar Lost Vikings no Nintendo Switch, usando o emulador como ambiente de teste.
 
 Projeto do usuário:
 `C:\Users\dias\lost-vikings-nx`
@@ -61,12 +63,12 @@ Este arquivo é a fonte de verdade do projeto.
 7. Preferir scripts PowerShell completos e automatizados.
 8. Scripts de diagnóstico devem exibir e copiar os resultados usando `Set-Clipboard`.
 9. Não compilar ou instalar versões sem identificar a origem do código.
-10. Após compilar, copiar automaticamente o NRO para o SD do Lichii.
+10. Após compilar, copiar automaticamente o NRO para o SD do emulador.
 11. Antes de substituir o NRO instalado, criar backup.
 12. Comparar SHA-256 do NRO compilado com o NRO instalado.
 13. Não declarar que o jogo funciona sem teste confirmado.
 14. Registrar o último ponto alcançado no boot e o próximo ponto de investigação.
-15. Não investigar Fritchii ou Eden: o ambiente de teste escolhido é exclusivamente o Lichii.
+15. Não investigar outros emuladores: o ambiente de teste escolhido é o indicado neste registo.
 16. Não executar `build_content.py` para o boot vanilla; ele é destinado a conteúdo adicional e depende de arquivos externos.
 17. Não remover nem modificar correções já confirmadas sem necessidade e diagnóstico.
 
@@ -75,11 +77,11 @@ Este arquivo é a fonte de verdade do projeto.
 ### Projeto
 `C:\Users\dias\Downloads\LostVikings-Switch`
 
-### Executável do Lichii
-`C:\Users\dias\Downloads\lichii\lichii.exe`
+### Executável do emulador
+`<emulador>`
 
 ### Pasta SD emulada
-`C:\Users\dias\AppData\Roaming\lichii\sdmc\switch\lost-vikings-nx`
+`<SD do emulador>`
 
 ### Arquivos de conteúdo
 - `DATA.DAT`
@@ -106,10 +108,10 @@ Origem:
 `C:\Users\dias\Downloads\LostVikings-Switch\vikings.nro`
 
 Destino:
-`C:\Users\dias\AppData\Roaming\lichii\sdmc\switch\lost-vikings-nx\vikings.nro`
+`<SD do emulador>\vikings.nro`
 
 Procedimento obrigatório:
-1. Confirmar que o Lichii está fechado.
+1. Confirmar que o emulador está fechado.
 2. Fazer backup do NRO anterior.
 3. Compilar.
 4. Copiar o NRO novo.
@@ -140,7 +142,7 @@ SHA-256:
 ## 6. Diagnóstico de inicialização
 
 ### Problema inicial
-O jogo iniciava no Lichii, mas ficava em loading infinito, sem crash confirmado.
+O jogo iniciava no emulador, mas ficava em loading infinito, sem crash confirmado.
 
 O log confirmava:
 - Inicialização de GPU, áudio e controladores.
@@ -182,7 +184,7 @@ Foi acrescentado o caminho:
 
 A função agora tenta:
 1. Diretório atual.
-2. Diretório SD do Lichii.
+2. Diretório SD do emulador.
 3. Diretório retornado por `SDL_GetBasePath()`.
 
 O usuário conferiu o código nas linhas 2375–2421.
@@ -195,7 +197,7 @@ Outro backup foi criado antes da substituição da função; consultar os arquiv
 ## 8. Estado atual — 30/11/2026
 
 ### Confirmado
-- O Lichii é o ambiente de teste escolhido.
+- O emulador é o ambiente de teste escolhido.
 - O NRO atualizado já conseguiu abrir e ler `ds_static.bin`.
 - A inicialização passou por `v2_dos_init_12948`.
 - A função `v2_open_data_dat()` recebeu fallback para o SD.
@@ -210,7 +212,7 @@ Outro backup foi criado antes da substituição da função; consultar os arquiv
 ### Próximo passo
 Após a compilação:
 1. Confirmar que o NRO foi instalado e que os hashes coincidem.
-2. Executar o jogo no Lichii.
+2. Executar o jogo no emulador.
 3. Obter o final atualizado de `boot_trace.txt`.
 4. Verificar abertura de `DATA.DAT`, leitura do cabeçalho e magic `0x6969`.
 5. Identificar a próxima função em que a execução para.
@@ -229,7 +231,7 @@ Após a compilação:
 ### Atualização — 30/11/2026 — Primeiro teste após correção de DATA.DAT
 
 - Compilação: confirmada pelo usuário.
-- Execução no Lichii: confirmada pelo usuário.
+- Execução no emulador: confirmada pelo usuário.
 - Comportamento observado: aparentemente passou da primeira splash screen e ficou em tela preta.
 - Causa da tela preta: ainda não identificada.
 - Não presumir que DATA.DAT foi carregado corretamente até conferir o boot_trace.
@@ -240,7 +242,7 @@ Após a compilação:
 - Trace anterior preservado em backup.
 - Captura limpa preparada para uma execução isolada.
 - Objetivo: identificar o ponto alcançado após iniciar a thread do jogo.
-- Resultado: aguardando nova execução no Lichii.
+- Resultado: aguardando nova execução no emulador.
 
 
 ### Captura isolada — 2026-11-30 12:09:42
@@ -250,8 +252,8 @@ Após a compilação:
 
 ### Diagnóstico da tela preta — 30/11/2026
 
-- Captura limpa realizada no Lichii.
-- Processo Lichii permaneceu ativo durante a captura.
+- Captura limpa realizada no emulador.
+- Processo emulador permaneceu ativo durante a captura.
 - Trace chegou a MAIN: depois de v2_game_thread_start.
 - Nenhum registro posterior da thread apareceu.
 - A abertura de DATA.DAT ainda não foi confirmada pelo trace.
@@ -263,14 +265,14 @@ Após a compilação:
 ### Atualização — 30/11/2026 — DATA.DAT confirmado; investigação da tela preta
 
 #### Resultados confirmados nesta sessão
-- O trace do Lichii confirmou a abertura de `DATA.DAT`:
+- O trace do emulador confirmou a abertura de `DATA.DAT`:
   - `DATA.DAT OPEN=OK`
   - `HEADER=DATA.DAT`
   - `HEADER_READ=8`
   - `MAGIC=6969` (0x6969).
 - Portanto, a abertura e leitura inicial do cabeçalho de `DATA.DAT` estão confirmadas. Não voltar a tratar esse ponto como pendente sem nova evidência.
 - A thread do jogo iniciou e completou as 12 fases do primeiro frame.
-- A música toca; o Lichii permanece ativo, sem crash confirmado.
+- A música toca; o emulador permanece ativo, sem crash confirmado.
 - O sintoma atual continua sendo tela preta.
 - O caminho de `ds_static.bin` permanece validado e deve ser preservado.
 
@@ -283,7 +285,7 @@ Fazer uma instrumentação de diagnóstico, sem alterar a lógica de renderizaç
 2. Registrar `SDL_RenderTargetSupported()`.
 3. Registrar sucesso/erro na criação das texturas KX (atlas, overlay e target).
 4. Registrar retorno de `SDL_SetRenderTarget()`, `SDL_UpdateTexture()` e `SDL_RenderCopy()` no primeiro frame, sem inundar o trace.
-5. Compilar, instalar no SD emulado do Lichii com backup e comparação SHA-256, executar e recolher o trace.
+5. Compilar, instalar no SD emulado do emulador com backup e comparação SHA-256, executar e recolher o trace.
 
 Antes do patch, fazer backup de `src/sdl/render_v2.cpp` e confirmar os trechos/âncoras atuais. Não alterar DATA.DAT, assets, fallback de caminho ou `build_content.py` nesta investigação.
 
@@ -298,8 +300,8 @@ Antes do patch, fazer backup de `src/sdl/render_v2.cpp` e confirmar os trechos/�
 - Limite de oito registros para evitar inundar o trace.
 - Backups datados criados antes das alterações.
 - Nenhuma alteração no áudio, no renderizador ou no projeto Windows original.
-- Compilação e teste no Lichii ainda pendentes.
-- Próximo passo: compilar pelo MSYS2 do devkitPro, executar no Lichii e recolher as linhas `[V2-CHUNK-DIAG]` do `boot_trace.txt`.
+- Compilação e teste no emulador ainda pendentes.
+- Próximo passo: compilar pelo MSYS2 do devkitPro, executar no emulador e recolher as linhas `[V2-CHUNK-DIAG]` do `boot_trace.txt`.
 ## 2026-12-02 — Correção da atualização de m2c base
 - Backup: .\src\sdl\v2_render_funcs.cpp.backup_m2c_base_switch_20261202-155433
 - v2_set_m2c_base agora aceita atualizar a base quando recebe um ponteiro válido.
@@ -326,7 +328,7 @@ Antes do patch, fazer backup de `src/sdl/render_v2.cpp` e confirmar os trechos/�
 - O aviso SDL_MAIN_HANDLED redefined e uma advertencia de macro duplicada entre Makefile.switch e v2_main.cpp; nao e, por si so, erro de compilacao.
 - Build limpo, instalacao e igualdade SHA-256 confirmados pelo script de recuperacao.
 - Audio e implementacao de som nao foram modificados.
-- Validacao visual no Lichii permanece pendente; nao declarar a tela preta resolvida sem execucao.
+- Validacao visual no emulador permanece pendente; nao declarar a tela preta resolvida sem execucao.
 ## 2026-12-03 — Saída nativa Switch e investigação do split-screen
 - Backup prévio: `backup-switch-display-split-20261203-141240`.
 - No build Switch, a janela inicia em tela cheia seguindo a saída ativa: 1280×720 no portátil e até 1920×1080 na TV; o apresentador existente preserva a proporção 4:3.
@@ -345,13 +347,13 @@ Antes do patch, fazer backup de `src/sdl/render_v2.cpp` e confirmar os trechos/�
 - VERTICAL apresenta as duas cameras lado a lado; HORIZONTAL empilha as vistas. AUTO separa acima de 224 px de diferenca e junta abaixo de 176 px para evitar troca repetida. A camera de cada jogador e composta separadamente.
 - O caminho split usa o compositor plano por vista; SUBPIXEL continua no caminho compartilhado. Cada vista conserva a proporcao do jogo, com letterbox conforme o formato total do layout.
 - Build completo Switch NOGENCODE=1: sucesso, ELF vikings.elf_nogen; objetos isolados em .obj-switch-nogen. O Makefile Switch agora seleciona esse diretorio/nome, sem misturar objetos do build normal.
-- Os quatro objetos alterados tambem compilaram. NRO nao foi reconstruido nem instalado; teste visual no Lichii pendente.
+- Os quatro objetos alterados tambem compilaram. NRO nao foi reconstruido nem instalado; teste visual no emulador pendente.
 - Audio, commit e push nao foram tocados.
 
 ## 2026-12-03 - Tela de selecao de personagens
 - O menu abre uma tela para escolher Erik, Baleog ou Olaf; a troca e validada e aplicada pela thread do jogo.
 - Fang e Scorch foram solicitados para a proxima etapa; o usuario confirmou que tem materiais e vai indicar o caminho. O workspace atual ainda nao contem esses recursos.
-- Build Switch NOGENCODE=1 recompilado e linkado com sucesso apos as alteracoes. Sem rebuild/instalacao de NRO; teste visual no Lichii pendente.
+- Build Switch NOGENCODE=1 recompilado e linkado com sucesso apos as alteracoes. Sem rebuild/instalacao de NRO; teste visual no emulador pendente.
 - Audio, commit e push nao foram tocados.
 
 ## 2026-12-03 - Materiais de Lost Vikings 2 localizados
@@ -387,31 +389,31 @@ Antes do patch, fazer backup de `src/sdl/render_v2.cpp` e confirmar os trechos/�
 - Restart request reloads the current level through DS_LEVEL_LOAD/frame_flags on the game thread.
 - Password/quit option hands off to the game's native ESC password/quit prompt.
 - Network UI is hidden in all overlay modes; network implementation remains in source.
-- Build/runtime status: pending NOGENCODE build and Lichii validation. Known-good installed NRO was not replaced.
+- Build/runtime status: pending NOGENCODE build and emulador validation. Known-good installed NRO was not replaced.
 - Build result (20261204-183358): NOGENCODE SUCCESS; candidate: C:\Users\dias\lost-vikings-nx\vikings_overlay_candidate-20261204-183358.nro; no installation performed.
 
 ## Overlay phone visual pass (20261204-190240)
 - Backup: C:\Users\dias\lost-vikings-nx\backup-phone-visual-20261204-190240
 - Replaced the plain centered menu panel with a pixel-art phone chassis (bezel, earpiece, camera, side keys and home mark).
 - Kept existing menu rows, cursor, scrolling, options, and input behavior unchanged.
-- No NRO installed or copied to Lichii by this script.
+- No NRO installed or copied to emulador by this script.
 - Build status: pending compact NOGENCODE build and runtime validation.
 - Build result (20261204-190240): NOGENCODE SUCCESS; candidate: C:\Users\dias\lost-vikings-nx\vikings_phone_candidate-20261204-190240.nro; no installation performed.
 
-## 2026-12-04 — Diagnóstico dos botões Pro Controller enviados pelo Lichii
+## 2026-12-04 — Diagnóstico dos botões Pro Controller enviados pelo emulador
 - Objetivo: identificar se os botões além de A/B chegam como eventos SDL GameController, SDL Joystick ou se são descartados antes de virar bits de jogo.
 - Alteração: somente src/sdl/render_v2.cpp; adicionados logs V2-JOY-RAW, V2-PAD-EV e V2-PAD-MAP. Eventos SDL_JOY são apenas observados, nunca convertidos em input, evitando duplicar comandos.
 - Mapeamentos existentes em src/sdl/v2_coop.cpp foram validados e preservados: A=0x8000, B=0x4000, X=0x0080, Y=0x0040, L=0x0020, R=0x0010.
-- vikings_keymap.cfg, configurações do Lichii, lógica de áudio e NRO funcional não foram alterados.
+- vikings_keymap.cfg, configurações do emulador, lógica de áudio e NRO funcional não foram alterados.
 - Backup: $backup.
 - Build: NOGENCODE diagnóstico solicitado; resultado registrado abaixo.
-- Teste Lichii/hardware: pendente; compilação não equivale a validação em execução.
+- Teste emulador/hardware: pendente; compilação não equivale a validação em execução.
 ## 2026-12-04 — Mini phone overlay pass (20261204-201257)
 - Backup: C:\Users\dias\lost-vikings-nx\backup-phone-compact-20261204-201257
 - Main menu moved to the lower-right corner and constrained to a narrow portrait phone panel.
 - Existing pixel font downsampled 2:1 to 3x4 pixels; option labels shortened while preserving their ending/value.
 - 18 visible rows with compact scrolling; stats and character-selection overlays unchanged.
-- Controls, gameplay, audio, Lichii mapping and installed vikings.nro untouched.
+- Controls, gameplay, audio, emulador mapping and installed vikings.nro untouched.
 - Build: NOGENCODE candidate requested; no installation performed.- Build mini phone (20261204-201257): BUILD NOGENCODE: FAILED (exit 2).
 - Candidato: nao gerado.
 - SHA256: n/a.
@@ -423,24 +425,24 @@ Antes do patch, fazer backup de `src/sdl/render_v2.cpp` e confirmar os trechos/�
 - Main menu moved to the lower-right corner and constrained to a narrow portrait phone panel.
 - Existing pixel font downsampled 2:1 to 3x4 pixels; option labels shortened while preserving their ending/value.
 - 18 visible rows with compact scrolling; stats and character-selection overlays unchanged.
-- Controls, gameplay, audio, Lichii mapping and installed vikings.nro untouched.
+- Controls, gameplay, audio, emulador mapping and installed vikings.nro untouched.
 - Build: NOGENCODE candidate requested; no installation performed.- Build mini phone (20261204-201417): BUILD NOGENCODE: SUCCESS.
 - Candidato: C:\Users\dias\lost-vikings-nx\vikings_phone_compact_candidate-20261204-201417.nro.
 - SHA256: 9F209F787F35B52A429407CE6222D89063EE3FED7203FD8C3B5B476095DF754C.
 - Build log: C:\Users\dias\lost-vikings-nx\build-phone-compact-20261204-201417.log.
 - v2_ui.cpp mantido com o mini overlay que corresponde ao candidato.
 - vikings.nro funcional nao foi substituido; vikings_nogen.nro anterior restaurado quando existia.
-## Lichii controller diagnostic candidate build (20261204-204127)
+## emulador controller diagnostic candidate build (20261204-204127)
 - Diagnostic markers already existed in src/sdl/render_v2.cpp; no duplicate instrumentation was inserted.
 - Markers: V2-JOY-RAW=2; V2-PAD-EV=2; V2-PAD-MAP=1.
 - Existing controller mappings A/B/X/Y/L/R were validated and preserved.
 - Build result: BUILD NOGENCODE: SUCCESS.
-- Candidate: C:\Users\dias\lost-vikings-nx\vikings_lichii_controller_diag_existing-20261204-204127.nro.
+- Candidate: C:\Users\dias\lost-vikings-nx\vikings_emulador_controller_diag_existing-20261204-204127.nro.
 - SHA256: 9F209F787F35B52A429407CE6222D89063EE3FED7203FD8C3B5B476095DF754C.
-- Build log: C:\Users\dias\lost-vikings-nx\build-lichii-diag-existing-20261204-204127.log.
-- Backup: C:\Users\dias\lost-vikings-nx\backup-lichii-diag-existing-20261204-204127.
+- Build log: C:\Users\dias\lost-vikings-nx\build-emulador-diag-existing-20261204-204127.log.
+- Backup: C:\Users\dias\lost-vikings-nx\backup-emulador-diag-existing-20261204-204127.
 - vikings.nro was not replaced or installed; previous vikings_nogen.nro restored when present.
-- Lichii runtime validation remains pending.
+- emulador runtime validation remains pending.
 ## 2026-12-04 — Switch release default, event diagnostics and performance candidate (20261204-213019)
 - Objective: build the Switch runtime with RELEASE=1 (-O2 for SDL/presenter/runtime) while preserving the original m2c translation units at -O0, as required by the Makefile's documented miscompile guard.
 - Makefile.switch: Switch defaults to RELEASE=1; release and debug object caches are isolated (.obj-switch[-nogen]-release vs .obj-switch[-nogen]). Explicit RELEASE=0 remains available for debugging.
@@ -448,7 +450,7 @@ Antes do patch, fazer backup de `src/sdl/render_v2.cpp` e confirmar os trechos/�
 - Build: BUILD RELEASE NOGENCODE: SUCCESS. Candidate: C:\Users\dias\lost-vikings-nx\vikings_release_input_diag-20261204-213019.nro. SHA256: 046A759502B7FF09F895B537C3F764C4BB04833B00436ABC1C959776C56BA6E1. Previous NOGENCODE SHA256: F621CB411CDC1EF719EFCCD12D3EB10374B9459D767C8C0C28F9CB0FD6B547D1.
 - Build log: C:\Users\dias\lost-vikings-nx\build-release-input-diag-20261204-213019.log. Backup: C:\Users\dias\lost-vikings-nx\backup-release-input-diag-20261204-213019.
 - Previous vikings_nogen.nro and vikings.elf_nogen restored after candidate copy. vikings.nro SHA256 before/after: 1CAF8B186967EB426A836A45CA8E473020E038E6EE2F66C75948E0B20B16EF61 / 1CAF8B186967EB426A836A45CA8E473020E038E6EE2F66C75948E0B20B16EF61.
-- No installation, audio changes, commits or pushes. Runtime Lichii and Switch performance validation remain pending.
+- No installation, audio changes, commits or pushes. Runtime emulador and Switch performance validation remain pending.
 
 ## 2026-12-05 - Switch release rebuild and v2_vm recovery
 - Rebuilt src/sdl/v2_vm.cpp from the exact HEAD blob, preserving original content and applying the verified multiplayer input, pause, character selection and restart changes.
@@ -481,7 +483,7 @@ Antes do patch, fazer backup de `src/sdl/render_v2.cpp` e confirmar os trechos/�
 - Sincronizado `src/sdl/v2_vm.cpp` com o snapshot local publicado, que contém o serviço Save State validado.
 - Corrigido include ausente de `v2_boot_trace.h` em `src/runtime/asm.cpp`, identificado pelas falhas dos alvos TEST no CI.
 - A tradução desta etapa cobre a interface nova e mensagens de sistema mapeadas. Diálogos/narrativa do jogo original ainda não possuem banco pt-BR neste branch.
-- Build Switch e teste em Lichii/hardware: pendentes; esta etapa ainda não foi compilada pelo usuário.
+- Build Switch e teste em emulador/hardware: pendentes; esta etapa ainda não foi compilada pelo usuário.
 - Acabamento da interface: página SOBRE com identificação do port, indicação de DATA.DAT original; contador de multiplayer identificado explicitamente como jogadores em rede; glifos `+` e `%` e dimensionamento do rodapé corrigidos.
 
 ### AtualizaÃ§Ã£o â€” 2026-12-06 â€” primeira base do Builder
@@ -501,7 +503,7 @@ Antes do patch, fazer backup de `src/sdl/render_v2.cpp` e confirmar os trechos/�
 - Log: C:\Users\dias\lost-vikings-nx\build-menu-ptbr-fixed-20261206-143739.log
 - Backup: C:\Users\dias\lost-vikings-nx\backup-build-warning-20261206-143739
 - NRO candidato: nao gerado
-- Teste no Lichii: pendente; nenhuma instalacao no SD foi feita.
+- Teste no emulador: pendente; nenhuma instalacao no SD foi feita.
 ## 2026-12-06 â€” Builder 0.2.0-alpha: nÃºcleo C# e fonte incorporado
 - Backup: C:\Users\dias\AppData\Local\LostVikingsBuilder\backups\refactor-20261206-200807
 - Removido o campo de seleÃ§Ã£o da pasta do repositÃ³rio; o projeto Ã© localizado automaticamente em project-source incluÃ­do na distribuiÃ§Ã£o.
@@ -522,14 +524,14 @@ Antes do patch, fazer backup de `src/sdl/render_v2.cpp` e confirmar os trechos/�
 System.Object[]
 - Log: C:\Users\dias\lost-vikings-nx\build-applet-linkage-20261206-195345.log
 - vikings.nro/elf/nacp anteriores restaurados; sem instalaÃ§Ã£o, commit ou push.
-- Teste em Lichii/Switch: pendente.
+- Teste em emulador/Switch: pendente.
 
 ### 2026-12-06 — Barra pública de progresso
 
 - Adicionada seção de progresso ao README principal.
 - Escopo: integração do port Nintendo Switch e Builder.
 - Indicador inicial: 3 de 7 marcos concluídos (43%).
-- Concluídos: compilação, execução do NRO no Lichii e compilação pelo Builder.
+- Concluídos: compilação, execução do NRO no emulador e compilação pelo Builder.
 - Em andamento: correção da abertura automática do overlay.
 - Pendentes: MainMenu original, teste SR/SL no Switch real e toolchain privada.
 - O percentual não representa o progresso total de engenharia do projeto.
@@ -554,7 +556,7 @@ System.Object[]
 - DATA_OPTIONS.DAT recomposto alterando somente o chunk 0x1C6; os outros 534 chunks comprimidos permaneceram byte-identicos.
 - Build Switch: sucesso; candidato vikings_native_menu_20261207-121224.nro, SHA256 9657a04ca4e65d4cbed3ed068fae482326a1f45d7275ec342c042cf26f435f7a.
 - DATA.DAT modificado instalado para teste: SHA256 2d450297f4866b7f1dfa98f5920a5610bc03aa964eb8b11a3841964bd336c17e.
-- Instalacao: /home/dias/AppData/Roaming/lichii/sdmc/switch/lost-vikings-nx/vikings.nro e /home/dias/AppData/Roaming/lichii/sdmc/switch/lost-vikings-nx/DATA.DAT. Teste funcional no Lichii/Switch: pendente.
+- Instalacao: <SD do emulador>/vikings.nro e <SD do emulador>/DATA.DAT. Teste funcional no emulador/Switch: pendente.
 - Backups e log: /home/dias/lost-vikings-nx/backups/native-mainmenu-20261207-121224.
 
 ## 2026-12-07 - OPTIONS nativo: handoff e traducao pt-BR
@@ -564,7 +566,7 @@ System.Object[]
 - DATA_OPTIONS_PTBR.DAT preserva os 535 chunks-base byte a byte e acrescenta os chunks 0x300 (pt-BR) e 0x301 (terminador de scan).
 - NRO: vikings_native_options_ptbr_20261207-133946.nro; SHA256 80216da3712bfa753a6b189f573c6a4c952457d62810f5398211f7318a42307c.
 - DATA.DAT instalado: SHA256 f704ff2d9c785df2f6d8639dc07caf06edca564920b9dbab4b4506654fdc4f15. Idioma padrao do jogo: pt-BR.
-- Build Switch: sucesso. Validacao funcional no Lichii/Switch: pendente.
+- Build Switch: sucesso. Validacao funcional no emulador/Switch: pendente.
 - Backups: /home/dias/lost-vikings-nx/backups/native-options-ptbr-20261207-133946.
 
 
@@ -575,22 +577,22 @@ System.Object[]
 - Heartbeat de 2 segundos na VM e no presenter enquanto a sessao OPTIONS estiver ativa.
 - Destino: boot_trace.txt no caminho SD padrao do port; sem dependencia de emulador.
 - Audio, renderizador, gameplay e logica de navegacao nao foram alterados.
-- Build Switch: em andamento.- 2026-12-08 16:20:19 - Instalado NRO local validado em C:\Users\dias\AppData\Roaming\lichii\sdmc\switch\lost-vikings-nx\vikings.nro; SHA256 ED11C1B71B70308B16F4386CE0DC19B9128EFD7294876E187B0FE33025F30061; backup anterior: C:\Users\dias\lost-vikings-nx\backups\install-current-options-nro-20261208-162019-325; teste funcional Lichii pendente.
+- Build Switch: em andamento.- 2026-12-08 16:20:19 - Instalado NRO local validado em <SD do emulador>\vikings.nro; SHA256 ED11C1B71B70308B16F4386CE0DC19B9128EFD7294876E187B0FE33025F30061; backup anterior: C:\Users\dias\lost-vikings-nx\backups\install-current-options-nro-20261208-162019-325; teste funcional emulador pendente.
 
 ## 2026-12-08 - Build/instalacao OPTIONS nativo
 - Build forcado Switch a partir da branch temp/ui-source-20261206-124552; handoff atomico validado nas fontes.
 - 1C6.lvsf compilado e conferido byte a byte com chunk 0x1C6; DATA_OPTIONS_PTBR.DAT validado com ID 259 = OPCOES.
 - Instalados em conjunto vikings.nro (SHA256 ed11c1b71b70308b16f4386ce0dc19b9128efd7294876e187b0fe33025f30061) e DATA.DAT (SHA256 f704ff2d9c785df2f6d8639dc07caf06edca564920b9dbab4b4506654fdc4f15); v2_options.cfg ajustado para language=pt-BR preservando demais opcoes.
-- Backup completo: /home/dias/lost-vikings-nx/backups/options-release-20261208-164203. Build validado; teste funcional no Lichii pendente.
+- Backup completo: /home/dias/lost-vikings-nx/backups/options-release-20261208-164203. Build validado; teste funcional no emulador pendente.
 
 ## 2026-12-09 20:53:29 â€” Build OPTIONS/PASSWORD NOGENCODE
 
 - O build GENCODE falhou porque chunk_01c6.gen.inc chama 2_vm_op_8A, nÃ£o declarado no executor gerado.
 - Para validar o fluxo de interface, compilado com a configuraÃ§Ã£o NOGENCODE igual Ã  do Builder: make -j4 -f Makefile.switch NOGENCODE=1 switch-nogen.
-- NRO instalado: C:\Users\dias\AppData\Roaming\lichii\sdmc\switch\lost-vikings-nx\vikings.nro (SHA-256 D457729E68A5FE10B8DFE4C0CF05617F7C2FB268F95947B0C245F700B8830F31).
+- NRO instalado: <SD do emulador>\vikings.nro (SHA-256 D457729E68A5FE10B8DFE4C0CF05617F7C2FB268F95947B0C245F700B8830F31).
 - Pacote pt-BR instalado como DATA.DAT: C:\Users\dias\lost-vikings-nx\DATA_OPTIONS_PTBR_OPTIONS_20261209-203133.DAT (SHA-256 6cfa6608a611bd0ef87c368f005350db9314fdb918653dc29001b429226485a1); original DATA_OPTIONS_PTBR.DAT preservado.
 - Backup de instalaÃ§Ã£o: C:\Users\dias\lost-vikings-nx\backup-title-options-nogen-install-20261209-205254
-- Teste funcional no Lichii: pendente.
+- Teste funcional no emulador: pendente.
 
 ## 2026-12-09 21:19:25 - DiagnÃ³stico da transiÃ§Ã£o OPTIONS â†’ PASSWORD
 
@@ -598,14 +600,14 @@ System.Object[]
 - InstrumentaÃ§Ã£o somente diagnÃ³stica: registra quando a ponte escreve  x7FFE (V2-PASSWORD-BRIDGE) e, com V2_TITLE_PASSWORD_TRACE=1, quando o opcode  x74 compara DS_LAST_CHAR, incluindo PC, valor, acumulador, resultado e destino do salto.
 - Nenhuma alteraÃ§Ã£o de lÃ³gica de jogo, entrada, Ã¡udio, +/âˆ’, SameBoy ou IT_PASSWORD_EXIT.
 - Backup: $backup.
-- CompilaÃ§Ã£o e teste Lichii: pendentes.
+- CompilaÃ§Ã£o e teste emulador: pendentes.
 ## 2026-12-09 â€” DiagnÃ³stico da transiÃ§Ã£o OPTIONS â†’ PASSWORD (trace em arquivo)
 
 - O trace anterior dependia de V2_TITLE_PASSWORD_TRACE via getenv, que nÃ£o Ã© configurado pelo PowerShell do Windows no processo executado no Switch.
-- O registro em stderr tambÃ©m nÃ£o tinha destino de coleta confirmado no Lichii.
+- O registro em stderr tambÃ©m nÃ£o tinha destino de coleta confirmado no emulador.
 - A instrumentaÃ§Ã£o foi ajustada para usar 2_boot_trace, que grava e faz flush em sdmc:/switch/lost-vikings-nx/boot_trace.txt.
 - Registra a escrita de  x7FFE na ponte e atÃ© 32 comparaÃ§Ãµes relevantes do opcode  x74 no nÃ­vel  x27, incluindo PC, endereÃ§o, valor lido, acumulador, igualdade e destino do salto.
-- PrÃ³ximo teste: compilar NOGENCODE, instalar o NRO, reproduzir uma Ãºnica vez OPTIONS â†’ PASSWORD, encerrar o Lichii e coletar oot_trace.txt em %APPDATA%\lichii\sdmc\switch\lost-vikings-nx\boot_trace.txt.
+- PrÃ³ximo teste: compilar NOGENCODE, instalar o NRO, reproduzir uma Ãºnica vez OPTIONS â†’ PASSWORD, encerrar o emulador e coletar oot_trace.txt em <SD do emulador>\boot_trace.txt.
 - Esta alteraÃ§Ã£o Ã© somente diagnÃ³stica; nÃ£o muda mapeamentos de controle, scripts de menu, entrada da senha ou lÃ³gica de navegaÃ§Ã£o.
 
 ## PASSWORD_FILETRACE_DIAG_20261209
@@ -642,7 +644,7 @@ System.Object[]
 - src/sdl/v2_ui.cpp: menu_toggle cannot open outside gameplay. When opened, the overlay uses PAGE_GAME without depending on ui_started. Leaving gameplay closes the overlay and clears the pause state.
 - The legacy presenter request and V2_UI_TEST visual trigger are also restricted to gameplay.
 - IT_PASSWORD_EXIT, SameBoy, audio, and controller mappings were not changed.
-- Static patch validation completed. devkitPro build, Lichii execution, and Switch testing remain pending.
+- Static patch validation completed. devkitPro build, emulador execution, and Switch testing remain pending.
 
 ## SameBoy restaurado (20261210-124938)
 - Backup: C:\Users\dias\lost-vikings-nx\backups\sameboy-restore-20261210-124938
@@ -696,7 +698,7 @@ System.Object[]
 
 ## 2026-12-10 — mGBA: instalação da ROM padrão por R3
 
-- **Instalado:** C:\Users\dias\AppData\Roaming\lichii\sdmc\switch\lost-vikings-nx\vikings.nro
+- **Instalado:** <SD do emulador>\vikings.nro
 - **Build:** build-default-rom-20261210-163806.log; exit code 0.
 - **Verificação:** SHA256 da origem e destino idênticos.
 - **Backup:** C:\Users\dias\lost-vikings-nx\backups\mgba-default-rom-install-20261210-164202
@@ -706,20 +708,20 @@ System.Object[]
 - Instrumentação: dimensões do vídeo, tamanho de color_t e do elemento do buffer; primeiro runFrame; quantidade de pixels não nulos e amostras do framebuffer.
 - Arquivo alterado: src/sdl/mgba_emulator.cpp.
 - Backup: C:\Users\dias\lost-vikings-nx\backups\mgba-framebuffer-trace-20261210-170741.
-- Build e teste em Lichii: pendentes.
+- Build e teste em emulador: pendentes.
 
 ## 2026-12-10 18:05:54 - mGBA: explicit core reset
 
 - Diagnóstico: load_rom() carregava a ROM e configurava vídeo/áudio sem chamar core_->reset().
 - Correção: executar core_->reset(core_) depois de configurar o buffer de vídeo e o AVStream.
 - Trace adicionado: MGBA DIAG: core reset complete.
-- Build e teste no Lichii: pendentes.
+- Build e teste no emulador: pendentes.
 ## 2026-12-10 18:16:31 - mGBA audio diagnostics
 
 - Instrumentacao temporaria: abertura do dispositivo SDL, taxa de amostragem, callback de audio, acumulacao, conversao e enfileiramento.
 - Objetivo: identificar em qual etapa o audio GBA deixa de chegar ao dispositivo.
 - Nenhuma alteracao funcional no caminho de audio.
-- Build e teste Lichii: pendentes.
+- Build e teste emulador: pendentes.
 ## 2026-12-10 — pausa de emuladores e áudio SDL compartilhado
 
 - mGBA e SameBoy deixam de abrir dispositivos SDL de áudio independentes.
@@ -728,37 +730,37 @@ System.Object[]
 - A VM aguarda enquanto `v2_ui_emulator_active` estiver ativo, inclusive na tela de título; a renderização e os frames do emulador continuam.
 - R3 (mGBA) e L3 (SameBoy) só iniciam sessões quando a VM identifica a espera nativa do título (`level == 0x26` e `last_char == 0x7FFF`). Fora desse estado, os botões são consumidos sem iniciar emuladores.
 - Mantidos os caminhos de encerramento existentes dos emuladores e os controles `+ / START` e `− / BACK`.
-- Backup criado antes da edição. Build e teste no Lichii ainda pendentes.
+- Backup criado antes da edição. Build e teste no emulador ainda pendentes.
 
 ## 2026-12-10 - Taxa real do dispositivo no mixer compartilhado
 - v2_audio_output_rate agora retorna a taxa efetivamente negociada pelo SDL em sound_init().
 - mGBA e SameBoy passam a converter o audio para a taxa real do dispositivo, nao para a constante nominal de 44100 Hz.
 - Backup criado antes da alteracao.
-- Build e teste Lichii pendentes.
+- Build e teste emulador pendentes.
 ## 2026-12-10 - Build audio compartilhado e instalacao
 - Build Switch NOGENCODE: sucesso, exit 0.
 - NRO: vikings_nogen.nro; SHA-256: 696D7BCE8B7B4EF2ADB73F0EA55AAE8B6793BB7E9C5A2453A9E265860ED0D68A.
-- Instalado em: C:\Users\dias\AppData\Roaming\lichii\sdmc\switch\lost-vikings-nx\vikings.nro.
+- Instalado em: <SD do emulador>\vikings.nro.
 - SHA-256 origem/destino: identicos.
 - Backup: C:\Users\dias\lost-vikings-nx\backups\install-shared-audio-20261210-191641.
-- Teste funcional no Lichii: pendente.
+- Teste funcional no emulador: pendente.
 
 ## 2026-12-10 - Title trigger gate correction
 - Updated native title detection to use level 0x26 throughout the title screen.
 - Preserved the stricter last_char == 0x7FFF condition for the OPTIONS handshake.
 - R3/L3 gameplay exclusion remains in place through the existing gameplay gate.
 - Backup: C:\Users\dias\lost-vikings-nx\backups\title-trigger-gate-20261210-192337
-- Build and Lichii runtime validation: pending.
+- Build and emulador runtime validation: pending.
 
 
 ## 2026-12-10 - Native title trigger gate correction
 - Build NOGENCODE: success (exit 0).
 - NRO SHA256: 0C743088EF3D43A1A02C1ACE34CBF086F895A2C3D2166E5B4A0A0EAD0B6DE595
-- Installed to: C:\Users\dias\AppData\Roaming\lichii\sdmc\switch\lost-vikings-nx\vikings.nro
+- Installed to: <SD do emulador>\vikings.nro
 - Installed hash verified against build artifact.
 - Backup: C:\Users\dias\lost-vikings-nx\backups\install-title-trigger-20261210-192631
 - DATA.DAT: not modified.
-- Lichii runtime validation: pending.
+- emulador runtime validation: pending.
 
 
 ## 2026-12-10 - PASSWORD presenter and mGBA audio correction
@@ -769,7 +771,7 @@ System.Object[]
 - Added a five-frame PCM probe to boot_trace.txt.
 - SameBoy color path intentionally unchanged pending comparison with its reference encoder.
 - Backup: C:\Users\dias\lost-vikings-nx\backups\password-mgba-audio-20261210-195137
-- Build and Lichii runtime validation: pending.
+- Build and emulador runtime validation: pending.
 
 
 ## 2026-12-10 - SameBoy XRGB framebuffer diagnostic
@@ -779,7 +781,7 @@ System.Object[]
 - Added one-time first-frame framebuffer probe to boot_trace.txt.
 - No change to ROM selection, emulation model, scaling or input mapping.
 - Backup: C:\Users\dias\lost-vikings-nx\backups\sameboy-xrgb-diagnostic-20261210-195334
-- Build and Lichii validation: pending.
+- Build and emulador validation: pending.
 
 ## 2026-12-10 - SameBoy boot trace include fix
 - Included v2_boot_trace.h in sameboy_emulator.cpp to resolve the undeclared v2_boot_trace compile error.
@@ -788,50 +790,50 @@ System.Object[]
 - Backup: C:\Users\dias\lost-vikings-nx\backups\sameboy-trace-include-20261210-195630
 - Incremental build: running.
 
-## 2026-12-10 - Lichii NRO installation
+## 2026-12-10 - emulador NRO installation
 - Installed vikings_nogen.nro as vikings.nro.
 - Installed NRO SHA256: 6DE0594AACFE91D1487D87D0EE107698ACE87D3584FD7D26E006C27779366A25
 - Previous installed NRO existed: True
-- Backup directory: C:\Users\dias\lost-vikings-nx\backups\lichii-install-20261210-195733
+- Backup directory: C:\Users\dias\lost-vikings-nx\backups\emulador-install-20261210-195733
 - DATA.DAT SHA256 before: 6CFA6608A611BD0EF87C368F005350DB9314FDB918653DC29001B429226485A1
 - DATA.DAT SHA256 after: 6CFA6608A611BD0EF87C368F005350DB9314FDB918653DC29001B429226485A1
 - DATA.DAT unchanged: True
 - Build: successful (NOGENCODE=1 switch-nogen).
-- Lichii runtime validation: pending.
+- emulador runtime validation: pending.
 ## 2026-12-11 18:58:57 - Install current NOGENCODE candidate
 - Source: vikings_nogen.nro
 - Source SHA256: D412A4C5FFFA0EDB2925B9016EAD6BE64F438B86E391072D2969EA111B81936E
-- Installed as: C:\Users\dias\AppData\Roaming\lichii\sdmc\switch\lost-vikings-nx\vikings.nro
+- Installed as: <SD do emulador>\vikings.nro
 - Installed SHA256: D412A4C5FFFA0EDB2925B9016EAD6BE64F438B86E391072D2969EA111B81936E
 - Previous NRO and boot_trace preserved in: C:\Users\dias\lost-vikings-nx\backups\install-current-nogen-20261211-185857
-- Runtime validation: pending in Lichii.
+- Runtime validation: pending in emulador.
 
 ## 20261211-201716 - Native PASSWORD page draw probe
 - Added temporary trace restricted to the four S_password_draw opcode addresses (0x87A4, 0x87AD, 0x87B6, 0x87BF).
 - Records VM PC, object and slot; maximum 16 records.
 - No password data, native script behavior, controller mappings or rendering behavior changed.
 - Backup: C:\Users\dias\lost-vikings-nx\backups\password-page-draw-probe-20261211-201716
-- Build and Lichii validation: pending.
+- Build and emulador validation: pending.
 ## 2026-12-11 20:36:43 — Install PASSWORD page draw probe
 - Origem: `C:\Users\dias\lost-vikings-nx\vikings_nogen.nro`
-- Destino Lichii: `C:\Users\dias\AppData\Roaming\lichii\sdmc\switch\lost-vikings-nx\vikings.nro`
-- Backup anterior: `C:\Users\dias\lost-vikings-nx\backups\lichii-before-password-probe-20261211-203643\vikings.nro`
+- Destino emulador: `<SD do emulador>\vikings.nro`
+- Backup anterior: `C:\Users\dias\lost-vikings-nx\backups\emulador-before-password-probe-20261211-203643\vikings.nro`
 - SHA256 instalado: `85F526FA829443F051880BC07B1F522E47BF249F01D8244DEC99CC6C1C68117D`
-- Resultado: cópia e validação SHA256 concluídas; teste em Lichii pendente.
+- Resultado: cópia e validação SHA256 concluídas; teste em emulador pendente.
 
 ## 2026-12-11 20:46:58 - OPTIONS native PASSWORD handoff
 - Corrected IT_NATIVE_PASSWORD activation: OPTIONS now always requests the original native PASSWORD page.
 - Removed the title-mode branch that incorrectly opened the custom fullscreen OPTIONS page.
 - Preserved the 0x7FFE VM bridge, native menu return path, and existing PASSWORD draw probe.
 - Backup: `C:\Users\dias\lost-vikings-nx\backups\password-native-handoff-20261211-204658`
-- Build and Lichii validation: pending.
+- Build and emulador validation: pending.
 ## 2026-12-11 — Menu nativo do título
 - Objetivo: impedir que o estado ocioso do título abra automaticamente o apresentador C++ em tela cheia.
 - Arquivo: src/sdl/v2_vm.cpp.
 - Alteração: desativado apenas o disparo automático baseado em level 0x26 / last_char 0x7FFF.
 - Preservado: handshake de retorno e ponte nativa 0x7FFE.
 - Backup: C:\Users\dias\lost-vikings-nx\backups\disable-title-presenter-20261211-210230.
-- Teste: patch aplicado com correspondência única; compilação e teste no Lichii ainda pendentes.
+- Teste: patch aplicado com correspondência única; compilação e teste no emulador ainda pendentes.
 - Próximo passo: integrar as opções na página PASSWORD nativa, preservando sua moldura e seu fluxo de retorno.
 ## 2026-12-12 - Corrige handoff de PASSWORD sem presenter automático
 
@@ -841,7 +843,7 @@ System.Object[]
 - Preservado: kNativeTitlePresenterAutoOpen=false e ponte last_char=0x7FFE.
 - Backup: backups/password-handoff-gate-20261212-084647.
 - Build: registrado no log desta operação.
-- Teste no Lichii: pendente.
+- Teste no emulador: pendente.
 ## 2026-12-12 - Diagnóstico SL/SR e seleção de Vikings
 
 - Objetivo: fazer SL/SR navegar entre os Vikings na tela de seleção e identificar eventos SDL dos Joy-Cons.
@@ -851,17 +853,17 @@ System.Object[]
 - Preservado: fluxo nativo PASSWORD, ponte 0x7FFE e mapeamento de gameplay existente.
 - Backup: backups/joycon-viking-selection-20261212-091338.
 - Build: NOGENCODE registrado no log abaixo.
-- Teste no Lichii: pendente.
+- Teste no emulador: pendente.
 ## 2026-12-12 - Diagnóstico completo dos botões SDL
 
-- Objetivo: identificar os códigos reais de SL/SR enviados pelo Lichii.
+- Objetivo: identificar os códigos reais de SL/SR enviados pelo emulador.
 - Arquivo: src/sdl/render_v2.cpp.
 - Alteração: registrar todos os SDL_CONTROLLERBUTTONDOWN/UP com tipo SDL e nome do controle.
 - Alteração adicional: registrar SDL_JOYBUTTONDOWN/UP.
 - Mapeamento e gameplay: inalterados.
 - Backup: backups/pad-event-full-trace-20261212-100452.
 - Build: NOGENCODE registrado em C:\Users\dias\lost-vikings-nx\build-pad-event-full-trace-20261212-100452.log.
-- Instalação e teste no Lichii: pendentes.
+- Instalação e teste no emulador: pendentes.
 ## 2026-12-12 - Fallback de SL/SR para controles SDL sem tipo
 
 - Objetivo: reconhecer SL/SR quando SDL_GAMECONTROLLER_TYPE_UNKNOWN impede identificar o lado do Joy-Con.
@@ -871,15 +873,15 @@ System.Object[]
 - Diagnostico: adicionado VIKING_PAD_DIAG e mantido VIKING_SELECT.
 - Backup: backups/joycon-unknown-type-fix-20261212-101128.
 - Build NOGENCODE: C:\Users\dias\lost-vikings-nx\build-joycon-unknown-type-fix-20261212-101128.log.
-- Instalacao e teste no Lichii: pendentes.
+- Instalacao e teste no emulador: pendentes.
 ## 2026-12-12 - Instalação do fallback de SL/SR
 
 - NRO: vikings_nogen.nro.
 - SHA256: 8EF4A61D3485D5D43B1B3AD3EBE16F636F609A073F20A084234B5185DB55111B.
-- Destino: C:\Users\dias\AppData\Roaming\lichii\sdmc\switch\lost-vikings-nx\vikings.nro.
-- Backup do NRO anterior e do DEVELOPMENT_LOG.md: backups/lichii-joycon-unknown-fix-20261212-101237.
+- Destino: <SD do emulador>\vikings.nro.
+- Backup do NRO anterior e do DEVELOPMENT_LOG.md: backups/emulador-joycon-unknown-fix-20261212-101237.
 - Build: sucesso.
-- Teste SL/SR no Lichii: pendente.
+- Teste SL/SR no emulador: pendente.
 
 
 ## 2026-12-13 — mGBA / SameBoy title-screen hotkey cleanup
@@ -900,7 +902,7 @@ System.Object[]
 - Pro Controller overlay input is split: D-pad navigates the overlay, left stick remains gameplay movement, right stick is ignored by the overlay and by gameplay.
 - Native inventory opens using the existing pause-entry initialization, but no longer spins a blocking pause loop. Its item/cursor/blink state is updated once per normal gameplay frame. Right stick generates dedicated inventory navigation edges; D-pad navigation is also routed to the inventory without feeding gameplay movement while inventory is open.
 - Native PASSWORD visual chrome is enabled from the explicit title PASSWORD handoff and the VM's D2/D3 password flow. The original four-character DS input fields, password table lookup, LVX password handling and level-load writes remain unchanged. The presenter adds a compact title, format hint and invalid-code feedback; it does not replace the native input form.
-- Build/runtime validation: pending. This branch has not yet been compiled or tested in Eden/Switch. Do not treat source edits as verified behavior.
+- Build/runtime validation: pending. This branch has not yet been compiled or tested in emulador/Switch. Do not treat source edits as verified behavior.
 
 - Inventory input refinement: the 0x0F00 left-stick movement directions are masked only from the inventory cursor handler; they remain active in the regular gameplay VM. Pro Controller right-stick, D-pad and keyboard arrows are forwarded as dedicated inventory navigation edges. The non-blocking inventory step no longer repeats audio or transition/replay ticks already owned by the normal frame.
 
@@ -917,5 +919,5 @@ System.Object[]
 - Configurações: leitura e gravação de `v2_options.cfg` no Switch priorizam `sdmc:/switch/lost-vikings-nx/v2_options.cfg`, com fallback para o diretório atual; erros de gravação agora são registrados em vez de ignorados silenciosamente.
 - Recursos adicionais: a ausência de `content/.compiled` continua sendo tratada na branch do Builder; a preparação automática foi implementada separadamente em `alguembarbudo/LostVikingsNXBuilder`.
 - Backup local: não disponível neste ambiente remoto; branch base preservada integralmente e branch de trabalho criada antes das alterações.
-- Validação: revisão estática das chamadas e dos caminhos; build devkitPro, teste de Plus/Minus, L3/R3, L2/R2, controle P2 e execução no Lichii ainda pendentes. Nenhum sucesso de build ou teste de hardware foi declarado.
+- Validação: revisão estática das chamadas e dos caminhos; build devkitPro, teste de Plus/Minus, L3/R3, L2/R2, controle P2 e execução no emulador ainda pendentes. Nenhum sucesso de build ou teste de hardware foi declarado.
 - Git push: não realizado.
