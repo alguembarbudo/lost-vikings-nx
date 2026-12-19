@@ -6,8 +6,9 @@ include $(DEVKITPRO)/libnx/switch_rules
 override CC := $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-gcc
 override CXX := $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-g++
 
-SDL_CFLAGS := $(shell PKG_CONFIG_PATH=/opt/devkitpro/portlibs/switch/lib/pkgconfig /opt/devkitpro/msys2/usr/bin/pkg-config --cflags sdl2)
-SDL_LIBS := $(shell PKG_CONFIG_PATH=/opt/devkitpro/portlibs/switch/lib/pkgconfig /opt/devkitpro/msys2/usr/bin/pkg-config --libs sdl2)
+PKG_CONFIG ?= pkg-config
+SDL_CFLAGS := $(shell PKG_CONFIG_PATH=$(DEVKITPRO)/portlibs/switch/lib/pkgconfig $(PKG_CONFIG) --cflags sdl2)
+SDL_LIBS := $(shell PKG_CONFIG_PATH=$(DEVKITPRO)/portlibs/switch/lib/pkgconfig $(PKG_CONFIG) --libs sdl2)
 
 override SDL := $(SDL_CFLAGS)
 override PLATFORM_DEFINES := -DSDL_MAIN_HANDLED -DLOST_VIKINGS_SWITCH

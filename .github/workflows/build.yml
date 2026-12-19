@@ -1,8 +1,7 @@
 name: Tests
 
-# The Nintendo Switch build is validated locally with devkitPro (README,
-# "Compilação para Nintendo Switch"); GitHub-hosted runners do not provide that
-# toolchain here, so this workflow does not pretend to build it.
+# The Nintendo Switch build runs in the `switch` job below by installing
+# devkitPro on an Ubuntu runner.
 #
 # The HEADLESS smoke test and the scenario replays remain in tests/ but are not
 # run here: they need DATA.DAT plus the user-generated static EXE images, which
@@ -41,3 +40,24 @@ jobs:
           python3 tests/test_reference_dat.py
           python3 tests/test_scenarios_runner.py
           python3 tests/test_content_tools_bundle.py
+
+  switch:
+    name: Switch NOGENCODE build (devkitPro)
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkita64:latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Build the NOGENCODE NRO
+        run: |
+          export PATH="$DEVKITPRO/devkitA64/bin:$PATH"
+          make -j"$(nproc)" -f Makefile.switch NOGENCODE=1 switch-nogen
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vikings-nogen-nro
+          path: vikings_nogen.nro
+          retention-days: 14
