@@ -23,7 +23,6 @@ struct V2Options {
     std::atomic<int>  sfx_volume{100};       // 2026-09-11: SFX VOL 0..100 % â€” the same for the effects; 100 = the original's call stream untouched
     std::atomic<int>  audio_buffer{512};     // 2026-09-11: the SDL audio device buffer in frames (256 / 512 / 1024), applied at the next start
     std::atomic<int>  pacing{0};             // 2026-09-11: 0 VSYNC (the game's vsync = the display's, render_v2.cpp), 1 VRR (no vsync wait, one present per flip, the display follows the game)
-    std::atomic<int>  stats{0};              // 2026-09-11: the STATS overlay (v2_stats.h)
     std::atomic<int>  sound_mode{0};         // 0 PC (OPL3, the original), 1 SNES (UX10: the SNES DE music/effects, next level), 2 SC55 (UX11: Nuked-SC55 on the driver's MIDI events), 3 MT32 (UX11: the game's MT-32 driver on Munt)
     std::atomic<bool> subpixel{true};        // 2026-09-15: SUBPIXEL â€” a tile frame composed as layers on the GPU at the window's integer scale k, every layer at 1/k of a game pixel (render_v2.h V2PresentLayers); off = the flat frame
     std::atomic<int>  motion{1};             // 2026-09-15: MOTION â€” 0 ORIGINAL (the engine's whole-pixel sub-frame steps), 1 EXACT (the sprites on the exact 16.8 trajectories of their objects; render_v2.h)
@@ -51,23 +50,18 @@ const char* v2_locale_code_at(int i);
 // render thread
 bool v2_ui_handle_event(const SDL_Event* e);            // true = consumed (keys; controller events go to v2_ui_handle_pad)
 // Controle completo: dois analógicos, L2 voltar, R2 confirmar. Joy-Con separado: SL voltar, SR confirmar.
-bool v2_ui_handle_pad(const SDL_Event* e);              // START/BACK toggle the gameplay overlay; L3/R3 emulator shortcuts exist only in the private friend build.
-void v2_ui_pad_tick();                                  // once per presenter iteration: the held direction's repeat
+bool v2_ui_handle_pad(const SDL_Event* e);              // native inventory / password pad routing
+void v2_ui_pad_tick();                                  // once per presenter iteration: the inventory's held direction repeat
 // transparent: the buffer is a transparent overlay (the sub-pixel presentation draws it over the
 // picture on the GPU) â€” the boxes darken by alpha instead of reading the pixels beneath.
-// Returns true when anything was drawn (the STATS box, the menu, a toast).
+// Returns true when anything was drawn (the password chrome).
 bool v2_ui_draw(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, bool transparent = false);
-void v2_ui_shutdown(); // private friend build closes emulator sessions/audio on unload
-void v2_ui_toast(const char* text);                     // ~1.5 s message
+void v2_ui_shutdown();
+void v2_ui_toast(const char* text);                     // writes to stderr; patches may provide a visual toast
 
 // game thread <- render thread
 extern std::atomic<bool> v2_ui_menu_open;               // overlay visibility only
-extern std::atomic<bool> v2_ui_title_options_done;       // presenter -> native title-menu VM return
-extern std::atomic<bool> v2_ui_title_options_request;    // VM -> presenter request
-extern std::atomic<bool> v2_ui_title_options_opened;
 extern std::atomic<bool> v2_ui_title_password_request;     // presenter acknowledgement
-void v2_ui_request_title_options();
-void v2_ui_cancel_title_options_request();
 extern std::atomic<bool> v2_ui_game_paused;             // simulation pause, independent of overlay
 extern std::atomic<bool> v2_ui_inventory_open;           // native inventory is visible while the world keeps ticking
 extern std::atomic<uint16_t> v2_ui_inventory_nav_edges;  // inventory D-pad/stick/L2/R2 edges consumed by the inventory VM
