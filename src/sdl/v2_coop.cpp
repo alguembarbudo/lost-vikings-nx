@@ -4,7 +4,9 @@
 // the DOS mirrors it extends.
 #include "v2_coop.h"
 #include <SDL2/SDL.h>
+#include <atomic>
 #include <cstdio>
+extern std::atomic<bool> v2_ui_demo_active;   // v2_ui.cpp: the attract demo is driving
 
 V2Coop g_coop;
 int g_v2_coop_players = 1;
@@ -89,7 +91,9 @@ uint16_t button_bits(Uint8 b, SDL_GameControllerType type) {
     case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: return separated ? 0 : 0x10;
 
     // +, -, L3/R3 não geram ações de gameplay.
-    case SDL_CONTROLLER_BUTTON_START: return 0;        // + = pausa simples (tratada na UI)
+    // + = plain pause, handled by the UI; in the attract demo it is the
+    // action key that leaves the attract (the title script's input check).
+    case SDL_CONTROLLER_BUTTON_START: return v2_ui_demo_active.load() ? 0x8000 : 0;
     case SDL_CONTROLLER_BUTTON_BACK:  return 0x1000;   // - = ESC / GIVE UP
     default:
         return 0;

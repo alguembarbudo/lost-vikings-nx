@@ -63,6 +63,7 @@ void v2_ui_toast(const char* text);                     // writes to stderr; pat
 extern std::atomic<bool> v2_ui_menu_open;               // overlay visibility only
 extern std::atomic<bool> v2_ui_title_password_request;     // presenter acknowledgement
 extern std::atomic<bool> v2_ui_game_paused;             // simulation pause, independent of overlay
+extern std::atomic<bool> v2_ui_demo_active;             // the attract/demo replayer is driving (set by the VM)
 extern std::atomic<bool> v2_ui_inventory_open;           // native inventory is visible while the world keeps ticking
 extern std::atomic<uint16_t> v2_ui_inventory_nav_edges;  // inventory D-pad/stick/L2/R2 edges consumed by the inventory VM
 extern std::atomic<bool> v2_ui_password_screen_active;   // native password entry screen
