@@ -14299,7 +14299,7 @@ extern "C" void v2_fntest_call_sub_12816(uint8_t* test_shadow) { v2_glyph_list_c
 // es=[2E67] pointed at the shared test segment.
 extern "C" void v2_fntest_call_sub_13ba5(uint8_t* test_shadow) { v2_spawn_table_13ba5(test_shadow); }
 extern "C" void v2_fntest_call_sub_12549(uint8_t* test_shadow, uint16_t ax) { v2_text_align_12549(test_shadow, ax); }
-static bool v2_pause_items_11cbb(uint8_t* shadow, uint16_t extra_input = 0);
+static bool v2_pause_items_11cbb(uint8_t* shadow, uint16_t extra_input = 0, bool port_buttons = false);
 extern "C" int v2_fntest_call_sub_11cbb(uint8_t* test_shadow) { return v2_pause_items_11cbb(test_shadow) ? 1 : 0; }
 // Unit 63: sub_15911 (Y-move search dispatcher). Return packs the three v2
 // outputs: bit0 = returned carry, bit1 = vm.carry, bits4+ = out_dir+1
@@ -23997,18 +23997,26 @@ static void v2_item_take_next_121f6(uint8_t* s, uint16_t di_in) {
 // Normal slot: SFX 2, drop into [di+3E4]; if the source category emptied,
 // clear-render it and retarget [si+414]. Common tail loc_11FFB:
 // take-next via 121f6(di=[421]), [447]=1, CLC. Returns true = CARRY (refused).
+static bool v2_item_use_11f93(uint8_t* s, uint16_t item) {
+    if (s[(uint16_t)(item + 0x8592)] == 0) {
+        if (v2gs(s).sfx_mute_lobref() == 0) fx::play_sfx_no_audit(s, 3);
+        return true;                                   // refused
+    }
+    if (v2gs(s).sfx_mute_lobref() == 0) fx::play_sfx_no_audit(s, 4);
+    v2_draw_hud_item(v2_current_ds_val, 0x18, 0x17);
+    v2_vga_hud_item_1183d(s, 0x18, 0x17);
+    v2_item_take_next_121f6(s, v2gs(s).hud_draw_di());
+    // Do not let a stale selection consume the same item again.
+    if (v2gs(s).hud_blink_field() == item) v2gs(s).hud_blink_field(0);
+    v2gs(s).quit_mode(1);
+    return false;
+}
+
 static bool v2_item_place_11f93(uint8_t* s) {
     v2_cc_v2_hit(6);   // M1 call-parity CC_11F93 (#65)
     uint16_t di = (uint16_t)(v2gs(s).quit_active() << 1);
     if (di == 0x18) {
-        uint16_t item = v2gs(s).hud_blink_field();
-        if (s[(uint16_t)(item + 0x8592)] == 0) {
-            if (v2gs(s).sfx_mute_lobref() == 0) fx::play_sfx_no_audit(s, 3);
-            return true;                                   // STC
-        }
-        if (v2gs(s).sfx_mute_lobref() == 0) fx::play_sfx_no_audit(s, 4);
-        v2_draw_hud_item(v2_current_ds_val, 0x18, 0x17);
-        v2_vga_hud_item_1183d(s, 0x18, 0x17);
+        return v2_item_use_11f93(s, v2gs(s).hud_blink_field());
     } else {
         if (v2gs(s).sfx_mute_lobref() == 0) fx::play_sfx_no_audit(s, 2);
         uint16_t ax = v2gs(s).hud_blink_field();
@@ -24095,11 +24103,34 @@ static void v2_pause_switch_viking(uint8_t* shadow, uint16_t viking) {
 //   (unconditional erase of the current slot first), Action picks the slot's
 //   item up (sub_121B9 + sub_120D1), Start/Select restart the blink and
 //   leave the menu.
-static bool v2_pause_items_11cbb(uint8_t* shadow, uint16_t extra_input) {
+static bool v2_pause_items_11cbb(uint8_t* shadow, uint16_t extra_input, bool port_buttons) {
     extern uint16_t v2_current_ds_val;
     bool cbb_exit = false;
-    uint16_t new_input = (uint16_t)((v2gs(shadow).input_edges() & (uint16_t)~0x0F00u) | extra_input);
+    const uint16_t raw_input = (uint16_t)((v2gs(shadow).input_edges() & (uint16_t)~0x0F00u) | extra_input);
+    uint16_t new_input = raw_input;
     uint16_t mode = v2gs(shadow).quit_mode();   // 3719 word_28927
+    if (port_buttons) {
+        const uint16_t buttons = v2gs(shadow).input_edges();
+        const uint16_t extra = extra_input;
+        // Switch mapping inside the native inventory: the d-pad and the
+        // shoulders keep their bits; A is the original Action (select / place),
+        // B puts the carried item back, X uses it, Y closes. L2/R2/L3/R3 have
+        // no function here.
+        new_input = (uint16_t)((buttons | extra) & (0x0200u|0x0100u|0x0800u|0x0400u|0x0020u|0x0010u));
+        if (buttons & 0x4000u) new_input |= 0x8000u;   // A = Action
+        if ((buttons & 0x0040u) && mode == 0) {        // X = use the carried item
+            (void)v2_item_use_11f93(shadow, v2gs(shadow).hud_blink_field());
+            return false;
+        }
+        if ((buttons & 0x8000u) && mode == 0) {        // B = put the carried item back
+            (void)v2_item_place_11f93(shadow);
+            return false;
+        }
+        if (buttons & 0x2000u) {                      // Y = close
+            if (mode == 0 && !v2_item_place_11f93(shadow)) return true;
+            return mode == 1;
+        }
+    }
     (void)v2gs(shadow).cur_obj(); // 3725 word_28522 (si Ã¢â‚¬â€ unused in body)
 
     if (mode == 0) {
@@ -24436,13 +24467,7 @@ bool v2_run_pause_loop_iter_exit(uint8_t* shadow) {
 bool v2_run_inventory_frame(uint8_t* shadow) {
     uint16_t inventory_edges =
         v2_ui_inventory_nav_edges.exchange(0, std::memory_order_acq_rel);
-
-    // L2 is BACK in both inventory modes. The original carrying-item mode
-    // uses 0x2000 for its accepted exit; browsing mode uses 0x1000.
-    if ((inventory_edges & 0x1000u) && v2gs(shadow).quit_mode() == 0) {
-        inventory_edges = (uint16_t)((inventory_edges & ~0x1000u) | 0x2000u);
-    }
-    bool cbb_exit = v2_pause_items_11cbb(shadow, inventory_edges);
+    bool cbb_exit = v2_pause_items_11cbb(shadow, inventory_edges, true);
     bool esc_quit = false;
 
     // The regular gameplay frame already performs the HUD update. Only the
