@@ -2277,6 +2277,24 @@ static uint32_t v2_read_chunk_archive(uint16_t chunk_id, uint8_t* dest, uint32_t
 static void v2_fatal_10dba(uint8_t* s, uint16_t msg_off, uint16_t code);
 static uint16_t v2_dos_err_read(int e);
 static uint16_t v2_dos_err_seek(int e);
+// The title script's password screen has no cancel path in the original: ESC
+// validates the letters. The console's B button (0x4000) takes the ESC branch
+// over and goes straight back to the title menu. In place and same length, so
+// every absolute address inside the script stays valid.
+static uint32_t v2_patch_title_script(uint16_t chunk_id, uint8_t* dest, uint32_t len) {
+    if (chunk_id != 0x1C6 || len < 6) return len;
+    static const uint8_t from[] = { 0xAA, 0x18, 0xB8, 0x03, 0x89, 0x89 }; // if [input_edges] & 0x1000 goto pw_cheat_check
+    static const uint8_t to[]   = { 0xAA, 0x1C, 0xB8, 0x03, 0x02, 0x8A }; // if [input_edges] & 0x4000 goto pw_back_to_menu
+    for (uint32_t i = 0; i + sizeof from <= len; i++) {
+        if (memcmp(dest + i, from, sizeof from) == 0) {
+            memcpy(dest + i, to, sizeof to);
+            v2_boot_trace("PW-BUTTON: B -> back to menu");
+            break;
+        }
+    }
+    return len;
+}
+
 static uint32_t v2_read_chunk(uint16_t chunk_id, uint8_t* dest, uint32_t max_size,
                               uint8_t* ds_ctx = nullptr) {
     uint8_t* dctx = ds_ctx ? ds_ctx : v2_vm_shadow_ds;
@@ -2334,12 +2352,13 @@ static uint32_t v2_read_chunk(uint16_t chunk_id, uint8_t* dest, uint32_t max_siz
                     && dest < v2_gs_evac_canonical + 0x10000)
                     v2_gs_evac_mirror_span(v2_gs_evac_canonical,
                                            (uint32_t)(dest - v2_gs_evac_canonical), result);
-                return result;
+                return v2_patch_title_script(chunk_id, dest, result);
             }
             // fall through to DATA.DAT on a miss (loud note already printed)
         }
     }
-    return v2_read_chunk_archive(chunk_id, dest, max_size, ds_ctx);
+    return v2_patch_title_script(chunk_id, dest,
+                                 v2_read_chunk_archive(chunk_id, dest, max_size, ds_ctx));
 }
 
 
