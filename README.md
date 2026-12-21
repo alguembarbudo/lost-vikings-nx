@@ -20,11 +20,6 @@ O código combina o trabalho de reconstrução do projeto de referência com mó
 
 - Execução nativa no Nintendo Switch, gerando um aplicativo homebrew no formato NRO.
 - Motor v2 e renderização SDL.
-- Interface de opções e overlay acessível durante o jogo.
-- Configurações de vídeo, áudio, idioma e acessibilidade disponíveis no port.
-- Suporte a cooperativo local.
-- Suporte aos recursos de conteúdo de console quando os dados necessários são preparados pelo processo de conteúdo.
-- Perfil público de compilação sem os emuladores SameBoy e mGBA e sem o Easter egg privado.
 
 A lista descreve recursos existentes no código desta linha de desenvolvimento; não significa que todas as funcionalidades tenham o mesmo nível de acabamento em todas as situações ou versões.
 
