@@ -71,11 +71,11 @@ uint16_t button_bits(Uint8 b, SDL_GameControllerType type) {
     const bool separated = left || right;
 
     switch (b) {
-    // Inventário: A seleciona, B desmarca, X abre/fecha, Y consome.
+    // Inventário: X consome, Y abre/fecha; A e B ficam sem função lá.
     case SDL_CONTROLLER_BUTTON_A: return 0x4000;
     case SDL_CONTROLLER_BUTTON_B: return 0x8000;
-    case SDL_CONTROLLER_BUTTON_X: return 0x2000;
-    case SDL_CONTROLLER_BUTTON_Y: return 0x40;
+    case SDL_CONTROLLER_BUTTON_X: return 0x40 | 0x80;
+    case SDL_CONTROLLER_BUTTON_Y: return 0x2000;
 
     // Joy-Con esquerdo: SL=PADDLE2, SR=PADDLE4.
     // Joy-Con direito: SL=PADDLE3, SR=PADDLE1.
@@ -89,8 +89,8 @@ uint16_t button_bits(Uint8 b, SDL_GameControllerType type) {
     case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: return separated ? 0 : 0x10;
 
     // +, -, L3/R3 não geram ações de gameplay.
-    case SDL_CONTROLLER_BUTTON_BACK:
-    case SDL_CONTROLLER_BUTTON_START:
+    case SDL_CONTROLLER_BUTTON_START: return 0;        // + = pausa simples (tratada na UI)
+    case SDL_CONTROLLER_BUTTON_BACK:  return 0x1000;   // - = ESC / GIVE UP
     default:
         return 0;
     }

@@ -450,7 +450,7 @@ int16_t  g_nav_ax = 0, g_nav_ay = 0;
 int16_t  g_inventory_nav_ax = 0, g_inventory_nav_ay = 0;
 int      g_inventory_stick_nav = NAV_NONE;
 uint32_t g_inventory_nav_next_ms = 0;
-bool g_l2_pressed = false, g_r2_pressed = false;
+
 const int NAV_DEADZONE = 16000;
 const uint32_t NAV_REPEAT_DELAY_MS = 400, NAV_REPEAT_MS = 100;
 
@@ -510,8 +510,7 @@ static void reset_pad_navigation() {
     g_inventory_stick_nav = NAV_NONE;
     g_inventory_nav_next_ms = 0;
     v2_ui_inventory_nav_edges.store(0, std::memory_order_release);
-    g_l2_pressed = false;
-    g_r2_pressed = false;
+
     g_stick_nav = NAV_NONE;
 }
 
@@ -522,32 +521,6 @@ bool v2_ui_handle_pad(const SDL_Event* e) {
     if (!e) return false;
     v2_options_ensure_loaded();
 
-    // L2/R2 have exactly two UI meanings: BACK/OK in the gameplay overlay
-    // and BACK/OK in the shared native inventory. Consume them everywhere
-    // else so they cannot become emulator or gameplay shortcuts.
-    if (e->type == SDL_CONTROLLERAXISMOTION) {
-        const Uint8 axis = e->caxis.axis;
-        const bool left_trigger = axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT;
-        const bool right_trigger = axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT;
-        if (left_trigger || right_trigger) {
-            bool& held = left_trigger ? g_l2_pressed : g_r2_pressed;
-            const bool inventory = v2_ui_inventory_open.load(std::memory_order_acquire);
-            const bool pressed = e->caxis.value > 16000;
-
-            if (!inventory ||
-                v2_coop_pad_joycon_side((int)e->caxis.which) != 0 ||
-                v2_coop_pad_player_index((int)e->caxis.which) != 0) {
-                held = false;
-                return true;
-            }
-            if (pressed && !held) {
-                v2_ui_inventory_nav_edges.fetch_or(
-                    left_trigger ? 0x1000u : 0x8000u, std::memory_order_release);
-            }
-            held = pressed;
-            return true;
-        }
-    }
 #ifdef LOST_VIKINGS_SWITCH
     // L3/R3 are reserved globally for the title-screen emulator toggles.
     // Consume both edges in every context so they can never reach gameplay,
@@ -694,6 +667,12 @@ bool v2_ui_handle_pad(const SDL_Event* e) {
         const Uint8 b = e->cbutton.button;
         if (v2_ui_password_screen_active.load(std::memory_order_acquire) &&
             b == SDL_CONTROLLER_BUTTON_START) return true;
+        if (e->type == SDL_CONTROLLERBUTTONDOWN && b == SDL_CONTROLLER_BUTTON_START) {
+            const bool paused = v2_ui_game_paused.load(std::memory_order_acquire);
+            v2_ui_game_paused.store(!paused, std::memory_order_release);
+            v2_boot_trace(paused ? "PAUSE: resume" : "PAUSE: freeze");
+            return true;
+        }
     }
 
     if (e->type == SDL_CONTROLLERAXISMOTION) {
