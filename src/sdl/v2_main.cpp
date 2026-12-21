@@ -162,6 +162,33 @@ static void v2_load_static_data() {
     }
     size_t n = fread(v2_m2c_buf, 1, V2_EXE_STATIC_SIZE, f);
     { char m[160]; snprintf(m, sizeof m, "STATIC: exe_static.bin n=%zu b9480=%02X%02X%02X%02X", n, v2_m2c_buf[0x9480], v2_m2c_buf[0x9481], v2_m2c_buf[0x9482], v2_m2c_buf[0x9483]); v2_boot_trace(m); }
+    // The quit prompt and the title menu row read "QUIT TO DOS" in the
+    // original text bank; the console has no DOS, so they are shortened to
+    // "QUIT" here (the first two occurrences in the image: the "QUIT TO DOS?"
+    // prompt and the standalone menu record). The villains' line later in the
+    // bank uses the same record and reads "QUIT" too.
+    {
+        static const char FROM1[] = "QUIT TO DOS?";
+        static const char TO1[]   = "QUIT?       ";
+        static const char FROM2[] = "QUIT TO DOS";
+        static const char TO2[]   = "QUIT       ";
+        long at1 = -1, at2 = -1;
+        for (size_t i = 0; i + sizeof(FROM1) - 1 <= n; i++) {
+            if (memcmp(v2_m2c_buf + i, FROM1, sizeof(FROM1) - 1) == 0) {
+                memcpy(v2_m2c_buf + i, TO1, sizeof(FROM1) - 1);
+                at1 = (long)i;
+                break;
+            }
+        }
+        for (size_t i = 0; i + sizeof(FROM2) - 1 <= n; i++) {
+            if (memcmp(v2_m2c_buf + i, FROM2, sizeof(FROM2) - 1) == 0) {
+                memcpy(v2_m2c_buf + i, TO2, sizeof(FROM2) - 1);
+                at2 = (long)i;
+                break;
+            }
+        }
+        char m[80]; snprintf(m, sizeof m, "QUIT-TEXT: prompt %ld menu %ld", at1, at2); v2_boot_trace(m);
+    }
     // #104: LVX1 trailer (extra level slots + their passwords) — it sits
     // PAST the 0x29F00 image, so it must be read separately (the fread
     // above stops exactly at the image size). Absent -> tn == 0 -> no-op.
