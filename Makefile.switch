@@ -25,7 +25,7 @@ endif
 
 APP_TITLE := Lost Vikings
 APP_AUTHOR := Community Port
-APP_VERSION := 1.0.0
+APP_VERSION := 1.0.1
 
 # Switch: use the optimized runtime by default. Makefile pins the original m2c
 # translated VM units at -O0 in RELEASE=1 because -O2 miscompiles that code.
