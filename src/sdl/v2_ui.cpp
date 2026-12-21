@@ -22,6 +22,7 @@ V2Options v2_options;
 std::atomic<bool> v2_ui_menu_open{false};
 std::atomic<bool> v2_ui_title_password_request{false};
 std::atomic<bool> v2_ui_game_paused{false};
+std::atomic<bool> v2_ui_demo_active{false};
 std::atomic<bool> v2_ui_inventory_open{false};
 std::atomic<uint16_t> v2_ui_inventory_nav_edges{0};
 std::atomic<bool> v2_ui_password_screen_active{false};
@@ -668,6 +669,9 @@ bool v2_ui_handle_pad(const SDL_Event* e) {
         if (v2_ui_password_screen_active.load(std::memory_order_acquire) &&
             b == SDL_CONTROLLER_BUTTON_START) return true;
         if (e->type == SDL_CONTROLLERBUTTONDOWN && b == SDL_CONTROLLER_BUTTON_START) {
+            // In the attract demo + is the action key that skips it (v2_coop
+            // button_bits turns it into 0x8000 there), never a pause.
+            if (v2_ui_demo_active.load(std::memory_order_acquire)) return false;
             const bool paused = v2_ui_game_paused.load(std::memory_order_acquire);
             v2_ui_game_paused.store(!paused, std::memory_order_release);
             v2_boot_trace(paused ? "PAUSE: resume" : "PAUSE: freeze");

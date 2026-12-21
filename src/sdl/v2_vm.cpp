@@ -23878,6 +23878,10 @@ static bool v2_pw_gate_1041c(const uint8_t* s) {
 // original behavior, replicated bit-for-bit), head+=4, reseed.
 static void v2_demo_input_12d72(uint8_t* s) {
     int16_t ax = (int16_t)v2gs(s).game_mode_ac();
+    // The attract demo is driving while the recorded stream is replayed: +
+    // then acts as the action key (the title script leaves the attract on it),
+    // never as a pause (v2_ui.cpp / v2_coop.cpp read this).
+    v2_ui_demo_active = (ax == (int16_t)0x8000 || ax == (int16_t)0x8002);
     if (ax >= 0) {
         // locret_12dc3: no transition active
     } else if (ax == (int16_t)0x8000 || ax == (int16_t)0x8002) {
@@ -24135,7 +24139,10 @@ static bool v2_pause_items_11cbb(uint8_t* shadow, uint16_t extra_input, bool por
         // shoulders keep their bits; A is the original Action (select / place),
         // B puts the carried item back, X uses it, Y closes. L2/R2/L3/R3 have
         // no function here.
-        new_input = (uint16_t)((buttons | extra) & (0x0200u|0x0100u|0x0800u|0x0400u|0x0020u|0x0010u));
+        // Only the right stick moves the cursor: the d-pad / left stick bits
+        // of the pad are dropped here (the shoulders stay).
+        new_input = (uint16_t)((buttons & (0x0020u|0x0010u)) |
+                               (extra & (0x0100u|0x0200u|0x0400u|0x0800u)));
         if (buttons & 0x4000u) new_input |= 0x8000u;   // A = Action
         if ((buttons & 0x0040u) && mode == 0) {        // X = use the carried item
             (void)v2_item_use_11f93(shadow, v2gs(shadow).hud_blink_field());
@@ -24437,6 +24444,10 @@ bool v2_run_pause_loop_iter_exit(uint8_t* shadow) {
 #ifdef V2_ONLY
     v2_read_input_12352_iter(shadow);
 #endif
+    // + : the plain pause freezes the inventory loop too (the presenter keeps
+    // running); pressing + again resumes.
+    { extern bool need_quit;
+      while (v2_ui_game_paused.load() && !need_quit) SDL_Delay(8); }
     v2_blocking_loop_tick("pause");  // #180: counter + HEADLESS max-frames (see v2_run_viking_switch_loop)
     // Per orig loc_11c1f iter (eip 0x1c1f..0x1c4c):
     //   sub_12352 Ã¢â€ â€™ sub_11cbb Ã¢â€ â€™ sub_11c52 Ã¢â€ â€™ sub_11792 Ã¢â€ â€™ sub_16775 Ã¢â€ â€™ sub_10130
