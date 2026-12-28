@@ -940,3 +940,11 @@ System.Object[]
 - O teste é explicitamente estrutural/source-contract: protege os mapeamentos documentados contra drift, mas não substitui teste funcional com controles reais ou emulador.
 - Workflow unit-tests atualizado para executar o teste novo antes dos builds Switch.
 - Build e runtime não executados nesta etapa; aguardar CI da PR.
+
+
+## 2026-12-28 — UI mode-transition contract regression tests
+
+- Added `tests/test_ui_state_transition_contract.py` to guard title/gameplay transition cleanup in `v2_ui.cpp`: title entry/exit resets password and inventory transient state; entering gameplay clears title/password/inventory state; leaving gameplay closes overlay, pause and inventory.
+- Checks assert the transition is edge-triggered (`was_active != active`) so per-frame gameplay ticks do not repeatedly wipe open UI state.
+- Added the test to the no-game-data unit-test CI job alongside Switch input routing contract checks.
+- Validation scope: structural source assertions only; no SDL runtime, game-data headless replay, Switch build, or Eden test performed in this change. CI is pending.
