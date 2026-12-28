@@ -931,3 +931,13 @@ System.Object[]
 - Cada job publica seu próprio NRO como artifact com nome distinto; isso evita confundir o binário padrão com o perfil NOGENCODE.
 - Os testes HEADLESS e replays continuam fora do CI porque dependem de `DATA.DAT` e imagens estáticas geradas pelo proprietário do jogo; não foram habilitados artificialmente.
 - Validação nesta etapa: revisão estática do workflow e dos alvos Makefile. Os jobs ainda precisam executar no GitHub Actions; nenhum build Switch ou teste funcional foi declarado como concluído.
+
+
+## 2026-12-28 — Contrato de identidade base PORT ↔ Builder
+
+- Branch: `docs/patch-base-identity-contract-20261228`, criada a partir do `main` atual; nenhuma alteração direta em `main`.
+- Adicionado `docs/BUILDER_PATCH_BASE_IDENTITY.md` com a fronteira de identidade por commit, compatibilidade legada v1 e precondições por arquivo v2.
+- A auditoria externa do Builder confirmou `source.git_commit` opcional/nulo em manifesto v1, `base_source_manifest_sha256` em patch v1 e `base_port_commit` + `base_sha256` por operação replace em v2.
+- Recomendação registrada: v1 preserva igualdade exata de manifesto (exceto BOM UTF-8 opcional); v2 rejeita commit-base divergente mesmo se arquivos tocados coincidirem; conflitos reais de arquivo continuam bloqueando aplicação.
+- Nenhum código ou catálogo do Builder copiado para o port; nenhuma alteração de engine/gameplay.
+- Validação: revisão estática documental. Sem patch aplicado, build de dados de jogo ou teste runtime.
