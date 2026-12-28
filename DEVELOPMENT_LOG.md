@@ -921,3 +921,13 @@ System.Object[]
 - Backup local: não disponível neste ambiente remoto; branch base preservada integralmente e branch de trabalho criada antes das alterações.
 - Validação: revisão estática das chamadas e dos caminhos; build devkitPro, teste de Plus/Minus, L3/R3, L2/R2, controle P2 e execução no emulador ainda pendentes. Nenhum sucesso de build ou teste de hardware foi declarado.
 - Git push: não realizado.
+
+
+## 2026-12-28 — Public port baseline audit
+
+- Working branch: `audit/port-baseline-20261228`, based on public `main` at `103ec2aefc4e29e18a0a3d5826f0d1ebdb18b6a3`.
+- Added `docs/PORT_BASELINE_AUDIT_2026-12-28.md` to record the audited public build boundary, Builder-facing NOGENCODE profile, current CI coverage, validation limits, and follow-up priorities.
+- Confirmed PR #14 is part of the baseline; its inventory/Plus/attract behavior is documented as previously tested by the PR author, not re-tested in this audit.
+- No game data, ROMs, generated proprietary assets, or private emulator code were added.
+- No build or runtime test was executed during this remote documentation audit.
+- Next engineering focus: verify the port/Builder patch-base identity contract and add data-independent regression coverage for Switch input/state transitions.
