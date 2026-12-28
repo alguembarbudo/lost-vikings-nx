@@ -931,3 +931,13 @@ System.Object[]
 - Cada job publica seu próprio NRO como artifact com nome distinto; isso evita confundir o binário padrão com o perfil NOGENCODE.
 - Os testes HEADLESS e replays continuam fora do CI porque dependem de `DATA.DAT` e imagens estáticas geradas pelo proprietário do jogo; não foram habilitados artificialmente.
 - Validação nesta etapa: revisão estática do workflow e dos alvos Makefile. Os jobs ainda precisam executar no GitHub Actions; nenhum build Switch ou teste funcional foi declarado como concluído.
+
+
+## 2026-12-28 — Auditoria de baseline consolidada após PR #16
+
+- Branch: `audit/port-baseline-after-ci-20261228`, criada a partir do `main` atualizado após o merge da PR #16.
+- Reaplicada a auditoria pública em `docs/PORT_BASELINE_AUDIT_2026-12-28.md` sem reescrever o histórico anterior nem perder a entrada recém-integrada de CI.
+- PR #16 já está integrada; o usuário reportou checks verdes para unit tests, build generated-executor e build NOGENCODE no Actions.
+- A documentação separa evidência de compilação de validação runtime; não declara teste no Switch/Eden nesta auditoria.
+- Nenhum código de jogo, ROM, assets proprietários ou variante privada foi incluído.
+- Validação: revisão documental remota; build e runtime não executados nesta branch.
