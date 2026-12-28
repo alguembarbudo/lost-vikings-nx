@@ -921,3 +921,13 @@ System.Object[]
 - Backup local: não disponível neste ambiente remoto; branch base preservada integralmente e branch de trabalho criada antes das alterações.
 - Validação: revisão estática das chamadas e dos caminhos; build devkitPro, teste de Plus/Minus, L3/R3, L2/R2, controle P2 e execução no emulador ainda pendentes. Nenhum sucesso de build ou teste de hardware foi declarado.
 - Git push: não realizado.
+
+
+## 2026-12-28 — CI dos dois perfis de compilação Switch
+
+- Branch de trabalho: `ci/validate-both-switch-profiles`, criada a partir de `main` em `103ec2a`.
+- O workflow anterior compilava somente `NOGENCODE=1 switch-nogen`, perfil consumido pelo Builder. O build padrão com executores gerados, documentado como comando normal do port, não tinha uma verificação equivalente no CI.
+- Separados os dois builds em jobs independentes no container devkitPro: `make -f Makefile.switch switch` e `make -f Makefile.switch NOGENCODE=1 switch-nogen`.
+- Cada job publica seu próprio NRO como artifact com nome distinto; isso evita confundir o binário padrão com o perfil NOGENCODE.
+- Os testes HEADLESS e replays continuam fora do CI porque dependem de `DATA.DAT` e imagens estáticas geradas pelo proprietário do jogo; não foram habilitados artificialmente.
+- Validação nesta etapa: revisão estática do workflow e dos alvos Makefile. Os jobs ainda precisam executar no GitHub Actions; nenhum build Switch ou teste funcional foi declarado como concluído.

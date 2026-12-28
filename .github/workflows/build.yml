@@ -1,11 +1,9 @@
 name: Tests
 
-# The Nintendo Switch build runs in the `switch` job below by installing
-# devkitPro on an Ubuntu runner.
+# The Nintendo Switch builds run in devkitPro's devkita64 container.
 #
-# The HEADLESS smoke test and the scenario replays remain in tests/ but are not
-# run here: they need DATA.DAT plus the user-generated static EXE images, which
-# this repository does not distribute. Run them locally with your own copy.
+# The HEADLESS smoke test and scenario replays remain local: they need DATA.DAT
+# plus user-generated static EXE images, which this repository does not ship.
 
 on:
   push:
@@ -41,8 +39,29 @@ jobs:
           python3 tests/test_scenarios_runner.py
           python3 tests/test_content_tools_bundle.py
 
-  switch:
-    name: Switch NOGENCODE build (devkitPro)
+  switch-gencode:
+    name: Switch generated-code build (devkitPro)
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkita64:latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Build the default Switch NRO
+        run: |
+          export PATH="$DEVKITPRO/devkitA64/bin:$PATH"
+          make -j"$(nproc)" -f Makefile.switch switch
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vikings-switch-gencode-nro
+          path: vikings.nro
+          retention-days: 14
+
+  switch-nogen:
+    name: Switch NOGENCODE build (Builder profile, devkitPro)
     runs-on: ubuntu-latest
     container:
       image: devkitpro/devkita64:latest
@@ -58,6 +77,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: vikings-nogen-nro
+          name: vikings-switch-nogen-nro
           path: vikings_nogen.nro
           retention-days: 14
