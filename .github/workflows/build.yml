@@ -35,6 +35,7 @@ jobs:
         run: |
           python3 tests/test_call_order_audit.py
           python3 tests/test_switch_input_contract.py
+          python3 tests/test_ui_state_transition_contract.py
           python3 tests/test_extract_datadat.py
           python3 tests/test_reference_dat.py
           python3 tests/test_scenarios_runner.py
